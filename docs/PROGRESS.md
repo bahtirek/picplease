@@ -36,7 +36,7 @@ Update this file at the end of every slice. A new session starts by reading it.
 - Provider snapshot of the finished server.
 - R2: CORS rule on the dev bucket (prod done 2026-11-19: PUT from https://picplease.app, header content-type), 2-day expiry rule, buckets private, separate dev and prod tokens, secrets in a password manager.
 - Push credentials: APNs .p8 key (key id, Team ID, bundle id) and the Firebase service account JSON, so the APNs and FCM adapters can be tried for real.
-- Google Play account. App identifier decided: app.picplease. Apple Team ID 44NBW3DS2Q (set as DEVELOPMENT_TEAM for the app target).
+- Google Play account. App identifier: Android app.picplease, iOS app.picplease.ios (Apple would not register app.picplease). Apple Team ID 44NBW3DS2Q (set as DEVELOPMENT_TEAM for the app target).
 
 ## Added after review
 - CORS: the API must allow only WEB_ORIGIN (the helper page is on a different origin). Included in slice 1.

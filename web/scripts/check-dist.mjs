@@ -3,7 +3,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-export const TEAM_APP_ID = '44NBW3DS2Q.app.picplease';
+export const TEAM_APP_ID = '44NBW3DS2Q.app.picplease.ios';
 
 export function checkDist(dir) {
   const problems = [];

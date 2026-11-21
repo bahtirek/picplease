@@ -5,7 +5,7 @@
 | Platforms | Native iOS (Swift, SwiftUI) and native Android (Kotlin, Jetpack Compose). Reason: reliable background upload. React Native was rejected. |
 | Build order | One platform first, then port. iOS first (owner decision, 2026-11-18), because its background limits are tighter. |
 | Architecture | MVVM. Each screen has a view and a view model. Both platforms use the same logical file names, so this brief describes both. |
-| App identifier | `app.picplease` on both platforms (owner decision, 2026-11-18; hard to change after publishing). iOS test bundle `app.picplease.tests`. |
+| App identifier | iOS `app.picplease.ios`, Android `app.picplease` (owner decision 2026-11-18; iOS changed 2026-11-21 because Apple reported `app.picplease` as not available to team 44NBW3DS2Q). iOS test bundle `app.picplease.ios.tests`. App-link appID `44NBW3DS2Q.app.picplease.ios`. Hard to change after publishing. |
 | Domains | Links `https://picplease.app/s/{session}#{secret}` (secret in the fragment, owner decision 2026-11-19). API and WebSocket `https://api.picplease.app`. |
 | API client | Hand-written `ApiClient` and hand-written Codable models that mirror backend/openapi.json (owner decision, 2026-11-18: no generator). |
 | Live connection | Plain WebSocket, no Socket.IO |

@@ -2,7 +2,7 @@
   "applinks": {
     "details": [
       {
-        "appIDs": ["44NBW3DS2Q.app.picplease"],
+        "appIDs": ["44NBW3DS2Q.app.picplease.ios"],
         "components": [{ "/": "/s/*", "comment": "Pairing links; the secret is in the fragment" }]
       }
     ]
