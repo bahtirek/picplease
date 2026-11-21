@@ -33,36 +33,36 @@ function fakeCanvas(sizeFor: (quality: number) => number, type = 'image/jpeg') {
 
 describe('fitWithin', () => {
   it.each([
-    [4032, 3024, 1920, 1440],
-    [3024, 4032, 1440, 1920],
+    [4032, 3024, 2560, 1920],
+    [3024, 4032, 1920, 2560],
     [1920, 1080, 1920, 1080],
     [1280, 720, 1280, 720],
-    [7000, 10, 1920, 3],
+    [7000, 10, 2560, 4],
   ])('%i x %i becomes %i x %i (never upscaled)', (w, h, ew, eh) => {
     expect(fitWithin(w, h)).toEqual({ width: ew, height: eh });
   });
 });
 
 describe('compressor (test 5)', () => {
-  it('draws once at the scaled size and encodes JPEG at quality 0.7', async () => {
+  it('draws once at the scaled size and encodes JPEG at quality 0.8', async () => {
     const { canvas, drawImage, qualities } = fakeCanvas(() => 800_000);
     const source = {} as CanvasImageSource;
     const drawn = drawScaled(source, 4032, 3024, () => canvas);
-    expect([drawn.width, drawn.height]).toEqual([1920, 1440]);
+    expect([drawn.width, drawn.height]).toEqual([2560, 1920]);
     expect(Math.max(drawn.width, drawn.height)).toBeLessThanOrEqual(PHOTO_MAX_EDGE);
-    expect(drawImage).toHaveBeenCalledExactlyOnceWith(source, 0, 0, 1920, 1440);
+    expect(drawImage).toHaveBeenCalledExactlyOnceWith(source, 0, 0, 2560, 1920);
 
     const blob = await encodeJpeg(drawn, LIMIT);
     expect(blob.type).toBe('image/jpeg');
     expect(blob.size).toBeLessThan(LIMIT);
-    expect(qualities).toEqual([0.7]);
+    expect(qualities).toEqual([0.8]);
   });
 
   it('lowers the quality only when the photo is over the limit', async () => {
     const { canvas, qualities } = fakeCanvas((q) => (q > 0.6 ? 6 * MB : 3 * MB));
     const blob = await encodeJpeg(canvas, LIMIT);
     expect(blob.size).toBe(3 * MB);
-    expect(qualities).toEqual([0.7, 0.5]);
+    expect(qualities).toEqual([0.8, 0.5]);
   });
 
   it('gives up when even the lowest quality is over the limit', async () => {

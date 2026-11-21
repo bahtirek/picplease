@@ -4,9 +4,9 @@
  */
 
 /** Longest edge of a sent photo, in pixels. Never upscaled. */
-export const PHOTO_MAX_EDGE = 1920;
+export const PHOTO_MAX_EDGE = 2560;
 /** First JPEG quality tried; lower ones only if the photo is over the size limit. */
-export const JPEG_QUALITIES = [0.7, 0.5, 0.35] as const;
+export const JPEG_QUALITIES = [0.8, 0.5, 0.35] as const;
 
 export interface Context2DLike {
   drawImage(source: CanvasImageSource, dx: number, dy: number, dw: number, dh: number): void;

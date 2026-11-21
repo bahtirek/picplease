@@ -11,11 +11,11 @@ import UniformTypeIdentifiers
     let compressor = ImageCompressor()
     let maxBytes = 5 * 1024 * 1024
 
-    @Test func longestEdgeAtMost1920() async throws {
+    @Test func longestEdgeAtMost2560() async throws {
         let output = try await compressor.compress(Self.jpeg(width: 4000, height: 3000), maxBytes: maxBytes)
         let size = try Self.size(of: output)
-        #expect(size.width == 1920)
-        #expect(size.height == 1440)
+        #expect(size.width == 2560)
+        #expect(size.height == 1920)
     }
 
     @Test func locationRemoved() async throws {

@@ -31,8 +31,8 @@ export const CAMERA_CONSTRAINTS: MediaStreamConstraints = {
   audio: false,
   video: {
     facingMode: { ideal: 'environment' },
-    width: { ideal: 1920 },
-    height: { ideal: 1080 },
+    width: { ideal: 2560 },
+    height: { ideal: 1440 },
   },
 };
 
@@ -99,7 +99,7 @@ export async function enableCamera(deps: EnableCameraDeps): Promise<MediaStream 
   }
 }
 
-/** Grabs the current frame, already scaled to at most 1920 px on the longest edge. */
+/** Grabs the current frame, already scaled to at most 2560 px on the longest edge. */
 export function captureFrame(video: VideoLike, createCanvas?: CanvasFactory): CanvasLike {
   if (video.videoWidth === 0 || video.videoHeight === 0) {
     throw new CameraError('unavailable');

@@ -102,7 +102,7 @@ describe('camera', () => {
     for (const track of tracks) expect(track.stop).toHaveBeenCalledOnce();
   });
 
-  it('captures the current frame scaled to at most 1920 px', () => {
+  it('captures the current frame scaled to at most 2560 px', () => {
     const drawImage = vi.fn<Context2DLike['drawImage']>();
     const canvas: CanvasLike = {
       width: 0,
@@ -110,10 +110,10 @@ describe('camera', () => {
       getContext: () => ({ drawImage }),
       toBlob: vi.fn(),
     };
-    const { video } = fakeVideo(undefined, [2160, 3840]);
+    const { video } = fakeVideo(undefined, [2880, 5120]);
     const frame = captureFrame(video, () => canvas);
-    expect([frame.width, frame.height]).toEqual([1080, 1920]);
-    expect(drawImage).toHaveBeenCalledWith(video, 0, 0, 1080, 1920);
+    expect([frame.width, frame.height]).toEqual([1440, 2560]);
+    expect(drawImage).toHaveBeenCalledWith(video, 0, 0, 1440, 2560);
   });
 
   it('refuses to capture before the video has a frame', () => {

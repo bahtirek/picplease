@@ -9,14 +9,14 @@ public protocol ImageCompressing: Sendable {
     func compress(_ data: Data, maxBytes: Int) async throws -> Data
 }
 
-/// Bakes in the orientation, resizes so the longest edge is at most 1920 (never upscales), encodes JPEG at
-/// quality 0.7 and writes no metadata (no EXIF, GPS or TIFF; docs/mobile/helper.md). Runs off the main thread.
+/// Bakes in the orientation, resizes so the longest edge is at most 2560 (never upscales), encodes JPEG at
+/// quality 0.8 and writes no metadata (no EXIF, GPS or TIFF; docs/mobile/helper.md). Runs off the main thread.
 /// Like the web page: over `maxBytes`, it tries quality 0.5, then 0.35, then gives up.
 public struct ImageCompressor: ImageCompressing {
     let maxEdge: Int
     let qualities: [Double]
 
-    public init(maxEdge: Int = 1920, quality: Double = 0.7) {
+    public init(maxEdge: Int = 2560, quality: Double = 0.8) {
         self.maxEdge = maxEdge
         self.qualities = [quality, 0.5, 0.35].filter { $0 <= quality }
     }

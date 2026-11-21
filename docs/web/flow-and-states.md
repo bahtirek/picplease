@@ -18,7 +18,7 @@ Wording for each is in docs/mobile/ui-wording.md (web rows). Finish (mobile way 
 
 ## One-photo flow
 1. Shutter pressed: capture a frame from the video stream to a canvas.
-2. In parallel: compress to JPEG (1920 px longest edge, quality 0.7) and request the upload URL (`POST /sessions/:id/photos`).
+2. In parallel: compress to JPEG (2560 px longest edge, quality 0.8) and request the upload URL (`POST /sessions/:id/photos`).
 3. When both are ready: `PUT` the bytes to the signed URL with the signed headers.
 4. `POST /photos/:id/confirm`. Retry confirm on network errors (idempotent).
 5. Update the sent counter. If the limit of 5 in flight is reached, the shutter is disabled until one completes.

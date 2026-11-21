@@ -40,8 +40,8 @@ public struct AppConfig: Sendable, Equatable {
         reconnectMaxDelay: TimeInterval = 30,
         finishGraceSeconds: Int = 30,
         fallbackLimits: SessionLimits = .fallback,
-        maxImageEdgePixels: Int = 1920,
-        jpegQuality: Double = 0.7
+        maxImageEdgePixels: Int = 2560,
+        jpegQuality: Double = 0.8
     ) {
         self.environment = environment
         self.apiBaseURL = apiBaseURL

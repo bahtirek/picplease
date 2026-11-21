@@ -12,7 +12,7 @@
 - Live shots only. No picking from the gallery.
 - Flash and a front-camera switch are not in the spec (undecided).
 
-**Compression** (`ImageCompressor`): bake in orientation, resize so the longest edge is at most 1920 (never upscale), encode JPEG at quality 0.7, strip all metadata including location. Runs off the main thread.
+**Compression** (`ImageCompressor`): bake in orientation, resize so the longest edge is at most 2560 (never upscale), encode JPEG at quality 0.8, strip all metadata including location. Runs off the main thread.
 
 **Upload pipeline** (one photo):
 1. Shutter tapped: online? slot free?
