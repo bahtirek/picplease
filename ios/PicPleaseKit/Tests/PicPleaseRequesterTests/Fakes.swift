@@ -131,6 +131,7 @@ final class FakeReceiving: ReceivingControlling {
     func apply(pending: [PendingPhoto]) { applied.append(pending.map(\.photoId)) }
     func syncPending() async {}
     func stop() async { stopped = true }
+    func isMoreOnTheWay() async -> Bool { false }
 }
 
 // MARK: Sleep gate

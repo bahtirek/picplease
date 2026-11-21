@@ -23,6 +23,8 @@ export interface PendingPhotoItem {
 export interface PendingList {
   state: SessionState;
   photos: PendingPhotoItem[];
+  /** Photos the helper is still uploading (URL issued, not expired, not confirmed). */
+  uploading: number;
 }
 
 export interface DownloadUrl {
@@ -55,8 +57,11 @@ export class DeliveryService {
   async listPending(sessionId: string): Promise<PendingList> {
     const { state } = await this.sessions.getStatus(sessionId);
     if (isTerminal(state)) throw new AppError(stateErrorCode(state));
-    const photos = await this.photos.listPending(sessionId);
-    return { state, photos: photos.map(toItem) };
+    const [photos, uploading] = await Promise.all([
+      this.photos.listPending(sessionId),
+      this.photos.countUploading(sessionId),
+    ]);
+    return { state, photos: photos.map(toItem), uploading };
   }
 
   /** Signed GET URL for an uploaded photo of this session. Marks nothing. */

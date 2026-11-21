@@ -58,7 +58,7 @@ describe('delivery API (e2e)', () => {
     const s = await claimedSession();
     const res = await call('GET', `/sessions/${s.sessionId}/photos`, s.requesterToken);
     expect(res.statusCode).toBe(200);
-    expect(res.json()).toEqual({ state: 'claimed', photos: [] });
+    expect(res.json()).toEqual({ state: 'claimed', photos: [], uploading: 0 });
 
     const asHelper = await call('GET', `/sessions/${s.sessionId}/photos`, s.helperToken);
     expect(asHelper.statusCode).toBe(401);

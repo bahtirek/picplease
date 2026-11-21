@@ -16,7 +16,7 @@
 
 **RequesterSessionStore** owns the state: `startAsking`, `tryAgain`, `stopReceiving`, `finishAndReset`, `restore`, `handleEvent`, `applySnapshot`, `enterBackground`, `enterForeground`. In the background it closes the live connection, so the server pushes for the next photo at once instead of after a missed heartbeat; back in the foreground it reconnects, and the snapshot brings photos sent meanwhile. On `startAsking` it also asks for notification permission and registers the push token. The countdown is display only: at zero with no event the app asks the server before showing "Nobody scanned".
 
-**Screens**: Home (shell), QR, Claimed, Receiving (with PhotoGrid and the Stop sheet), Summary, in-app Gallery. Stop is available on Claimed and Receiving at all times.
+**Screens**: Home (shell), QR, Claimed, Receiving (with PhotoGrid and the Stop sheet), Summary, in-app Gallery. Stop is available on Claimed and Receiving at all times. Tapping Stop first asks `ReceivingViewModel.isMoreOnTheWay`: true while a photo is queued in the app, listed by `GET /sessions/:id/photos`, or counted in its `uploading` (URL issued, not confirmed); no answer within 3 s counts as true. The sheet's question follows (docs/mobile/ui-wording.md).
 
 **Stop behavior**: revoke the session. Cancel downloads still in progress. Downloads that already completed finish saving. Photos not yet downloaded are discarded (the server deletes them from R2).
 

@@ -6,7 +6,7 @@ From the original spec unless marked.
 |---|---|
 | Requester Home | "Ask someone nearby" |
 | QR expired modal | "Nobody scanned" with a "Try again" button |
-| Stop sheet | "Stop receiving? More pics are on the way." Buttons "Stop" and "Keep waiting" (Keep waiting is the default) |
+| Stop sheet | "Stop receiving? More pics are on the way." while a photo is still downloading, waiting on the server or being uploaded by the helper; otherwise "Stop receiving?" (owner decision 2026-11-21). Buttons "Stop" and "Keep waiting" (Keep waiting is the default) |
 | Helper buffer full | "All 5 sending, one second…" |
 | Helper sending toast | "Sending…", brief, fades by itself |
 | Helper Wrap-up | "Thanks for helping! Still sending in the background." with "Done" |

@@ -4,7 +4,7 @@ import Testing
 @testable import PicPleaseCore
 @testable import PicPleaseRequester
 
-/// docs/mobile/tests.md, ReceivingViewModel (9).
+/// docs/mobile/tests.md, ReceivingViewModel (11).
 @MainActor
 @Suite struct ReceivingViewModelTests {
     let log = EventLog()
@@ -158,5 +158,37 @@ import Testing
         #expect(log.count("save p9") == 0)
         #expect(ledger.status("p9") == nil)
         #expect(vm2.savedCount == 0)
+    }
+
+    @Test func moreOnTheWayOnlyWhenSomethingIsComing() async {
+        let vm = model()
+        #expect(await !vm.isMoreOnTheWay())  // Nothing here, nothing on the server.
+
+        api.pendingResult = .success(PendingPhotos(state: .claimed, photos: [], uploading: 1))
+        #expect(await vm.isMoreOnTheWay())  // The helper is still uploading one.
+
+        // One waiting on the server: on the way, and it gets downloaded.
+        api.pendingResult = .success(
+            PendingPhotos(
+                state: .claimed, photos: [PendingPhoto(photoId: "p1", sizeBytes: 100, uploadedAt: Samples.date)]))
+        #expect(await vm.isMoreOnTheWay())
+        await vm.idle()
+        #expect(vm.savedCount == 1)
+
+        // One still downloading here.
+        let gate = SleepGate()
+        downloads.gate = gate
+        api.pendingResult = .success(PendingPhotos(state: .claimed, photos: []))
+        vm.photoReady("p2")
+        #expect(await vm.isMoreOnTheWay())
+        #expect(await eventually { gate.waiting == 1 })
+        gate.fire()
+        await vm.idle()
+        #expect(await !vm.isMoreOnTheWay())
+    }
+
+    @Test func moreOnTheWayWhenServerDoesNotAnswer() async {
+        api.pendingResult = .failure(.network)
+        #expect(await model().isMoreOnTheWay())
     }
 }

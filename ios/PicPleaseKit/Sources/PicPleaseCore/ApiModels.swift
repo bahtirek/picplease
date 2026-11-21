@@ -65,6 +65,19 @@ public struct PendingPhoto: Sendable, Equatable, Decodable {
 public struct PendingPhotos: Sendable, Equatable, Decodable {
     public let state: SessionState
     public let photos: [PendingPhoto]
+    /// Photos the helper is still uploading (URL issued, not confirmed). 0 from an older server.
+    public var uploading: Int = 0
+}
+
+extension PendingPhotos {
+    private enum CodingKeys: String, CodingKey { case state, photos, uploading }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        state = try c.decode(SessionState.self, forKey: .state)
+        photos = try c.decode([PendingPhoto].self, forKey: .photos)
+        uploading = try c.decodeIfPresent(Int.self, forKey: .uploading) ?? 0
+    }
 }
 
 /// `GET /photos/:id/download`: signed GET URL, valid for `downloadUrlTtlSeconds`.

@@ -144,6 +144,15 @@ describe('DeliveryService', () => {
     expect(list.photos.map((p) => p.photoId)).toEqual([first.photoId, third.photoId]);
     expect(list.photos[0]).toMatchObject({ sizeBytes: 1000 });
     expect(Number.isNaN(Date.parse(list.photos[0]?.uploadedAt ?? ''))).toBe(false);
+    expect(list.uploading).toBe(1);
+
+    // Confirmed photos are not counted (above); neither is one whose URL expired.
+    const late = await inFlight(id);
+    await db.pool.query(
+      `UPDATE photos SET url_expires_at = now() - interval '1 second' WHERE id = $1`,
+      [late.photoId],
+    );
+    expect((await delivery.listPending(id)).uploading).toBe(1);
   });
 
   it('refuses after revoke', async () => {

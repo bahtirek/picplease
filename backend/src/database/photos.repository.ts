@@ -146,6 +146,16 @@ export class PhotosRepository {
     return rows.map(toPhoto);
   }
 
+  /** Photos still being uploaded: URL issued and not expired, not confirmed yet. */
+  async countUploading(sessionId: string, db: Queryable = this.database.pool): Promise<number> {
+    const { rows } = await db.query<{ n: number }>(
+      `SELECT count(*)::int AS n FROM photos
+        WHERE session_id = $1 AND status = 'pending' AND url_expires_at > now()`,
+      [sessionId],
+    );
+    return rows[0]?.n ?? 0;
+  }
+
   /**
    * uploaded -> downloaded, only for a photo of `sessionId` while the session is in one
    * of `sessionStates`. Returns null if it was already downloaded, not uploaded, belongs

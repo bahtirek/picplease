@@ -701,11 +701,17 @@
             "items": {
               "$ref": "#/components/schemas/PendingPhotoDto"
             }
+          },
+          "uploading": {
+            "type": "number",
+            "example": 1,
+            "description": "Photos the helper is still uploading (URL issued, not expired, not confirmed)."
           }
         },
         "required": [
           "state",
-          "photos"
+          "photos",
+          "uploading"
         ]
       },
       "DownloadUrlResponse": {

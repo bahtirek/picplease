@@ -15,6 +15,8 @@ public protocol ReceivingControlling: AnyObject {
     func syncPending() async
     /// Cancels downloads in progress, lets a photo already being saved finish, discards the rest.
     func stop() async
+    /// For the Stop sheet: whether photos are still on the way (see ReceivingViewModel).
+    func isMoreOnTheWay() async -> Bool
     var savedCount: Int { get }
 }
 
@@ -46,6 +48,7 @@ public final class ReceivingViewModel: ReceivingControlling {
     private let ledger: PhotoLedger
     private let sleep: @Sendable (TimeInterval) async throws -> Void
     private let maxAttempts: Int
+    private let checkTimeout: TimeInterval
 
     private var queue: [String] = []
     private var known: Set<String> = []
@@ -61,6 +64,7 @@ public final class ReceivingViewModel: ReceivingControlling {
         gallery: LocalGalleryStoring,
         ledger: PhotoLedger,
         maxAttempts: Int = 3,
+        checkTimeout: TimeInterval = 3,
         sleep: @escaping @Sendable (TimeInterval) async throws -> Void = { try await Task.sleep(for: .seconds($0)) }
     ) {
         self.sessionId = sessionId
@@ -70,6 +74,7 @@ public final class ReceivingViewModel: ReceivingControlling {
         self.gallery = gallery
         self.ledger = ledger
         self.maxAttempts = maxAttempts
+        self.checkTimeout = checkTimeout
         self.sleep = sleep
     }
 
@@ -91,6 +96,29 @@ public final class ReceivingViewModel: ReceivingControlling {
     public func syncPending() async {
         guard let list = try? await api.listPending(sessionId) else { return }
         apply(pending: list.photos)
+    }
+
+    /// True while a photo is queued here, waiting on the server, or still being uploaded by the
+    /// helper. Asks the server for at most `checkTimeout` seconds; no answer counts as on the way.
+    /// Photos the server lists are queued like a sync.
+    public func isMoreOnTheWay() async -> Bool {
+        if !queue.isEmpty { return true }
+        let api = self.api
+        let sessionId = self.sessionId
+        let limit = checkTimeout
+        let list = await withTaskGroup(of: PendingPhotos?.self) { group in
+            group.addTask { try? await api.listPending(sessionId) }
+            group.addTask {
+                try? await Task.sleep(for: .seconds(limit))
+                return nil
+            }
+            let first = await group.next() ?? nil
+            group.cancelAll()
+            return first
+        }
+        guard let list else { return true }
+        apply(pending: list.photos)
+        return !list.photos.isEmpty || list.uploading > 0
     }
 
     public func stop() async {

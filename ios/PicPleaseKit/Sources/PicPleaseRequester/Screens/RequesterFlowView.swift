@@ -27,6 +27,7 @@ public struct RequesterFlowView: View {
                     model: store.receiving as? ReceivingViewModel,
                     waitingForFirst: store.state == .claimed,
                     stopping: store.state == .stopping,
+                    moreOnTheWay: { await store.receiving?.isMoreOnTheWay() ?? false },
                     stop: { Task { await store.stopReceiving() } })
             case .summary(let received):
                 SummaryScreen(
@@ -49,6 +50,7 @@ enum Wording {
     static let nobodyScanned = "Nobody scanned"
     static let tryAgain = "Try again"
     static let stopQuestion = "Stop receiving? More pics are on the way."
+    static let stopQuestionNothingComing = "Stop receiving?"
     static let stop = "Stop"
     static let keepWaiting = "Keep waiting"
     static func received(_ n: Int) -> String { n == 1 ? "1 photo received" : "\(n) photos received" }

@@ -13,6 +13,11 @@ export class PendingListResponse {
   @ApiProperty({ enum: STATES }) state!: SessionState;
   @ApiProperty({ type: [PendingPhotoDto], description: 'Oldest first.' })
   photos!: PendingPhotoDto[];
+  @ApiProperty({
+    example: 1,
+    description: 'Photos the helper is still uploading (URL issued, not expired, not confirmed).',
+  })
+  uploading!: number;
 }
 
 export class DownloadUrlResponse {
