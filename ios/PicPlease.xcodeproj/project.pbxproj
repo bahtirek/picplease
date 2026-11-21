@@ -9,6 +9,7 @@
 /* Begin PBXBuildFile section */
 		A10000000000000000000001 /* PicPleaseCore in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000002 /* PicPleaseCore */; };
 		A10000000000000000000004 /* PicPleaseRequester in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000005 /* PicPleaseRequester */; };
+		A10000000000000000000006 /* PicPleaseHelper in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000007 /* PicPleaseHelper */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -47,6 +48,7 @@
 			files = (
 				A10000000000000000000001 /* PicPleaseCore in Frameworks */,
 				A10000000000000000000004 /* PicPleaseRequester in Frameworks */,
+				A10000000000000000000006 /* PicPleaseHelper in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -101,6 +103,7 @@
 			packageProductDependencies = (
 				A10000000000000000000002 /* PicPleaseCore */,
 				A10000000000000000000005 /* PicPleaseRequester */,
+				A10000000000000000000007 /* PicPleaseHelper */,
 			);
 			productName = PicPlease;
 			productReference = A10000000000000000000011 /* PicPlease.app */;
@@ -269,7 +272,9 @@
 				DEVELOPMENT_TEAM = 44NBW3DS2Q;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "PicPlease-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = PicPlease;
+				INFOPLIST_KEY_NSCameraUsageDescription = "PicPlease uses the camera to scan a code and take photos for the person you're helping.";
 				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "PicPlease saves the photos people take for you to your library.";
 				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "PicPlease needs full access only to remove a received photo you choose to delete.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
@@ -296,7 +301,9 @@
 				DEVELOPMENT_TEAM = 44NBW3DS2Q;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "PicPlease-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = PicPlease;
+				INFOPLIST_KEY_NSCameraUsageDescription = "PicPlease uses the camera to scan a code and take photos for the person you're helping.";
 				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "PicPlease saves the photos people take for you to your library.";
 				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "PicPlease needs full access only to remove a received photo you choose to delete.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
@@ -387,6 +394,10 @@
 		A10000000000000000000005 /* PicPleaseRequester */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = PicPleaseRequester;
+		};
+		A10000000000000000000007 /* PicPleaseHelper */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = PicPleaseHelper;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

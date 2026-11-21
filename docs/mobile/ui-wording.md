@@ -30,3 +30,9 @@ From the original spec unless marked.
 | Web: get the app (after the thank-you and on no camera) | proposed (web W5): "Get the app" with "App Store" and "Google Play" buttons; a button is hidden while its store link is not set |
 | Web: after Finish, photos still sending | proposed (web W5, owner's wording): "Sending photo, please keep this open." with the sent count; the mobile "Still sending in the background" is not used because closing the tab stops uploads |
 | Web: everything sent | proposed (web W5): "Thanks for helping!" then Get the app |
+| Helper scan screen | proposed (iOS helper slice): "Scan the code on their phone" with "Cancel" |
+| Helper camera | proposed (iOS helper slice): shutter label (screen readers) "Take photo"; link "Finish"; count "N sent" |
+| Helper everything sent | proposed (iOS helper slice): "Thanks for helping!" with "Done" (Wrap-up text while photos still send) |
+| Helper code problem and Session ended buttons | proposed (iOS helper slice): "OK" |
+| Helper camera denied | proposed (iOS helper slice): "Camera access is off. Turn it on in Settings to help." Buttons "Open Settings" and "Cancel" |
+| Camera usage text (iOS) | proposed: "PicPlease uses the camera to scan a code and take photos for the person you're helping." |

@@ -61,6 +61,17 @@
                ReferencedContainer = "container:PicPleaseKit">
             </BuildableReference>
          </TestableReference>
+         <TestableReference
+            skipped = "NO"
+            parallelizable = "YES">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "PicPleaseHelperTests"
+               BuildableName = "PicPleaseHelperTests"
+               BlueprintName = "PicPleaseHelperTests"
+               ReferencedContainer = "container:PicPleaseKit">
+            </BuildableReference>
+         </TestableReference>
       </Testables>
    </TestAction>
    <LaunchAction
