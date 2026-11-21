@@ -32,8 +32,10 @@ struct PicPleaseApp: App {
             switch phase {
             case .background:
                 helper.enterBackground()
+                requester.enterBackground()
                 if container.uploads.counts.inFlight > 0 { RetryTask.schedule() }
             case .active:
+                requester.enterForeground()
                 Task { await helper.enterForeground() }
             default:
                 break

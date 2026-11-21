@@ -168,6 +168,22 @@ public final class RequesterSessionStore {
         }
     }
 
+    // MARK: Lifecycle
+
+    /// The app went to the background: close the live connection, so the server sees the requester
+    /// gone at once and pushes for the next photo instead of waiting for a missed heartbeat.
+    public func enterBackground() {
+        guard isLive, eventsTask != nil else { return }
+        eventsTask?.cancel()
+        eventsTask = nil
+    }
+
+    /// Back in the foreground: reconnect. The snapshot after connecting brings photos sent meanwhile.
+    public func enterForeground() {
+        guard isLive, eventsTask == nil else { return }
+        connect()
+    }
+
     // MARK: Events
 
     public func handleEvent(_ event: RealtimeEvent) async {

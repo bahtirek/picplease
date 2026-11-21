@@ -14,7 +14,7 @@
 | summary | done | idle (clears the token) |
 | any | snapshot | resynced |
 
-**RequesterSessionStore** owns the state: `startAsking`, `tryAgain`, `stopReceiving`, `finishAndReset`, `restore`, `handleEvent`, `applySnapshot`. On `startAsking` it also asks for notification permission and registers the push token. The countdown is display only: at zero with no event the app asks the server before showing "Nobody scanned".
+**RequesterSessionStore** owns the state: `startAsking`, `tryAgain`, `stopReceiving`, `finishAndReset`, `restore`, `handleEvent`, `applySnapshot`, `enterBackground`, `enterForeground`. In the background it closes the live connection, so the server pushes for the next photo at once instead of after a missed heartbeat; back in the foreground it reconnects, and the snapshot brings photos sent meanwhile. On `startAsking` it also asks for notification permission and registers the push token. The countdown is display only: at zero with no event the app asks the server before showing "Nobody scanned".
 
 **Screens**: Home (shell), QR, Claimed, Receiving (with PhotoGrid and the Stop sheet), Summary, in-app Gallery. Stop is available on Claimed and Receiving at all times.
 

@@ -171,11 +171,17 @@ final class URLSessionWebSocketConnection: WebSocketConnection, @unchecked Senda
         do { try await task.send(.string(text)) } catch { throw closedError() }
     }
 
+    /// `task.receive()` ignores task cancellation, so cancelling closes the socket, which ends the wait.
     func receive() async throws -> String {
-        while true {
-            let message: URLSessionWebSocketTask.Message
-            do { message = try await task.receive() } catch { throw closedError() }
-            if case .string(let text) = message { return text }
+        let task = self.task
+        return try await withTaskCancellationHandler {
+            while true {
+                let message: URLSessionWebSocketTask.Message
+                do { message = try await task.receive() } catch { throw closedError() }
+                if case .string(let text) = message { return text }
+            }
+        } onCancel: {
+            task.cancel(with: .goingAway, reason: nil)
         }
     }
 

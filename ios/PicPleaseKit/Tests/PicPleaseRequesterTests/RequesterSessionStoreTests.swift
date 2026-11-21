@@ -4,7 +4,7 @@ import Testing
 @testable import PicPleaseCore
 @testable import PicPleaseRequester
 
-/// docs/mobile/tests.md, Requester store (11).
+/// docs/mobile/tests.md, Requester store (13).
 @MainActor
 @Suite struct RequesterSessionStoreTests {
     let log = EventLog()
@@ -23,12 +23,12 @@ import Testing
         api = FakeRequesterAPI(log: log)
     }
 
-    func makeStore() -> RequesterSessionStore {
+    func makeStore(realtime connect: (@MainActor () -> AsyncStream<RealtimeEvent>)? = nil) -> RequesterSessionStore {
         let stream = realtime.stream
         let box = receivingBox
         return RequesterSessionStore(
             api: api, tokens: tokens, push: FakePush(log: log), ledger: ledger,
-            realtime: { stream },
+            realtime: connect ?? { stream },
             makeReceiving: { id in
                 let fake = FakeReceiving()
                 box.made[id] = fake
@@ -141,6 +141,45 @@ import Testing
         let quiet = await showingQR("s2")
         await quiet.applySnapshot(Samples.snapshot("s2", .claimed))
         #expect(quiet.state == .claimed)
+    }
+
+    @Test func backgroundClosesConnectionAndForegroundReconnects() async {
+        var latest: AsyncStream<RealtimeEvent>.Continuation?
+        let log = self.log
+        api.queueCreate(.success(Samples.created("s1")))
+        let store = makeStore(realtime: {
+            log.add("open")
+            let (stream, continuation) = AsyncStream<RealtimeEvent>.makeStream()
+            continuation.onTermination = { _ in log.add("close") }
+            latest = continuation
+            return stream
+        })
+        await store.startAsking()
+        await store.handleEvent(.message(.sessionClaimed))
+        #expect(log.count("open") == 1)
+
+        store.enterBackground()
+        #expect(await eventually { log.count("close") == 1 })
+        store.enterBackground()
+        store.enterForeground()
+        store.enterForeground()
+        #expect(log.count("open") == 2)  // One reconnect, however many calls.
+
+        // The snapshot after reconnecting brings the photo sent while in the background.
+        latest?.yield(.message(.snapshot(Samples.snapshot("s1", .claimed, pending: ["p1"]))))
+        #expect(await eventually { store.state == .receiving })
+        #expect(receivingBox.made["s1"]?.applied == [["p1"]])
+    }
+
+    @Test func foregroundWithoutSessionDoesNotConnect() async {
+        let store = makeStore(realtime: { [log] in
+            log.add("open")
+            return AsyncStream { _ in }
+        })
+        store.enterBackground()
+        store.enterForeground()
+        #expect(log.count("open") == 0)
+        #expect(store.state == .idle)
     }
 
     @Test func restoreWithGoneTokenReturnsToIdle() async throws {
