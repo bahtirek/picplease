@@ -18,7 +18,7 @@ Fallback for helpers who do not have the app. The helper scans the QR code, the 
 - Wrong secret and unknown session look identical to the user (`codeProblem`).
 - Link files served at `/.well-known/apple-app-site-association` and `/.well-known/assetlinks.json` (content needs Apple Team ID and Android fingerprints, see docs/open-items.md).
 - Headers: `Permissions-Policy: camera=(self)`, `Referrer-Policy: no-referrer`, CSP limiting connect-src to the API, its WebSocket and R2.
-- Upload limits (5 in flight, 5 MB, JPEG, 2560 px longest edge, quality 0.8) come from the claim response; do not hard-code beyond the defaults.
+- Upload limits (5 in flight, 5 MB, JPEG, 4032 px longest edge, quality 0.8; the camera stream asks for 12 MP, 4032x3024, owner decision 2026-11-22) come from the claim response; do not hard-code beyond the defaults.
 
 ## Owner decisions (2026-11-19)
 - Lint and format: ESLint and Prettier, same versions and config as backend/.

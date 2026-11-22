@@ -3,8 +3,8 @@
  * so location and other metadata are never sent. Frames from the camera stream are already upright.
  */
 
-/** Longest edge of a sent photo, in pixels. Never upscaled. */
-export const PHOTO_MAX_EDGE = 2560;
+/** Longest edge of a sent photo, in pixels: a 12 MP frame (4032 x 3024) is sent full size. Never upscaled. */
+export const PHOTO_MAX_EDGE = 4032;
 /** First JPEG quality tried; lower ones only if the photo is over the size limit. */
 export const JPEG_QUALITIES = [0.8, 0.5, 0.35] as const;
 

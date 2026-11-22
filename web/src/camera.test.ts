@@ -51,7 +51,11 @@ describe('camera', () => {
     expect(await enableCamera({ store, video, devices })).toBe(stream);
     expect(getUserMedia).toHaveBeenCalledWith(CAMERA_CONSTRAINTS);
     expect(CAMERA_CONSTRAINTS.audio).toBe(false);
-    expect(CAMERA_CONSTRAINTS.video).toMatchObject({ facingMode: { ideal: 'environment' } });
+    expect(CAMERA_CONSTRAINTS.video).toMatchObject({
+      facingMode: { ideal: 'environment' },
+      width: { ideal: 4032 },
+      height: { ideal: 3024 },
+    });
     expect(video.srcObject).toBe(stream);
     expect(video.muted && video.playsInline && attributes.has('playsinline')).toBe(true);
     expect(store.get().screen).toBe('shooting');
@@ -102,7 +106,7 @@ describe('camera', () => {
     for (const track of tracks) expect(track.stop).toHaveBeenCalledOnce();
   });
 
-  it('captures the current frame scaled to at most 2560 px', () => {
+  it('captures the current frame scaled to at most 4032 px', () => {
     const drawImage = vi.fn<Context2DLike['drawImage']>();
     const canvas: CanvasLike = {
       width: 0,
@@ -110,10 +114,10 @@ describe('camera', () => {
       getContext: () => ({ drawImage }),
       toBlob: vi.fn(),
     };
-    const { video } = fakeVideo(undefined, [2880, 5120]);
+    const { video } = fakeVideo(undefined, [6048, 8064]);
     const frame = captureFrame(video, () => canvas);
-    expect([frame.width, frame.height]).toEqual([1440, 2560]);
-    expect(drawImage).toHaveBeenCalledWith(video, 0, 0, 1440, 2560);
+    expect([frame.width, frame.height]).toEqual([3024, 4032]);
+    expect(drawImage).toHaveBeenCalledWith(video, 0, 0, 3024, 4032);
   });
 
   it('refuses to capture before the video has a frame', () => {

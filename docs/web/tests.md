@@ -7,7 +7,7 @@ Vitest, with fetch, camera and timers mocked.
 2. linkParser rejects a link with no secret (codeProblem).
 3. api maps each error code to its typed error.
 4. api never puts the token in a URL.
-5. compressor output is JPEG, longest edge at most 2560, under 5 MB.
+5. compressor output is JPEG, longest edge at most 4032, under 5 MB.
 6. uploader never exceeds 5 in flight.
 7. uploader requests the upload URL in parallel with compression.
 8. uploader retries confirm after a network error and does not duplicate the photo.

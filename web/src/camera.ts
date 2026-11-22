@@ -26,13 +26,16 @@ export interface VideoLike {
   play(): Promise<void>;
 }
 
-/** Rear camera when there is one (ideal, so a laptop still works); no audio. */
+/**
+ * Rear camera when there is one; no audio. Asks for a 12 MP (4:3) stream, the size the apps send; all
+ * ideal, so the browser gives the closest it supports and a laptop still works.
+ */
 export const CAMERA_CONSTRAINTS: MediaStreamConstraints = {
   audio: false,
   video: {
     facingMode: { ideal: 'environment' },
-    width: { ideal: 2560 },
-    height: { ideal: 1440 },
+    width: { ideal: 4032 },
+    height: { ideal: 3024 },
   },
 };
 
@@ -99,7 +102,7 @@ export async function enableCamera(deps: EnableCameraDeps): Promise<MediaStream 
   }
 }
 
-/** Grabs the current frame, already scaled to at most 2560 px on the longest edge. */
+/** Grabs the current frame, already scaled to at most 4032 px on the longest edge. */
 export function captureFrame(video: VideoLike, createCanvas?: CanvasFactory): CanvasLike {
   if (video.videoWidth === 0 || video.videoHeight === 0) {
     throw new CameraError('unavailable');
