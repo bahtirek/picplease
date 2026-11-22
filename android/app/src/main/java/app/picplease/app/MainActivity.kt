@@ -16,6 +16,13 @@ class MainActivity : ComponentActivity() {
             permissionAnswer = null
         }
 
+    private var cameraAnswer: CompletableDeferred<Boolean>? = null
+    private val cameraPermission =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            cameraAnswer?.complete(granted)
+            cameraAnswer = null
+        }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -25,6 +32,11 @@ class MainActivity : ComponentActivity() {
             notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
             answer.await()
         }
+        container.cameraAccess.prompt = {
+            val answer = CompletableDeferred<Boolean>().also { cameraAnswer = it }
+            cameraPermission.launch(Manifest.permission.CAMERA)
+            answer.await()
+        }
         setContent { PicPleaseTheme { RootView(container) } }
     }
 
@@ -32,6 +44,8 @@ class MainActivity : ComponentActivity() {
         val container = (application as PicPleaseApp).container
         permissionAnswer?.complete(false)
         container.push.permissionPrompt = null
+        cameraAnswer?.complete(false)
+        container.cameraAccess.prompt = null
         super.onDestroy()
     }
 }

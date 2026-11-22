@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.darkColorScheme
@@ -26,6 +27,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.picplease.core.AppConfig
+import app.picplease.helper.HelperFlow
+import app.picplease.helper.HelperState
 import app.picplease.requester.RequesterFlow
 import app.picplease.requester.RequesterState
 import kotlinx.coroutines.launch
@@ -45,24 +48,33 @@ fun PicPleaseTheme(content: @Composable () -> Unit) {
     }
 }
 
-/** Home while the requester is idle, otherwise the requester flow. The helper and the shell come later. */
+/** Home while both roles are idle, otherwise the flow of the active role. The shell (links) comes in 8c. */
 @Composable
 fun RootView(container: AppContainer) {
-    val state by container.requester.state.collectAsStateWithLifecycle()
+    val requesterState by container.requester.state.collectAsStateWithLifecycle()
+    val helperState by container.helper.state.collectAsStateWithLifecycle()
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
-        if (state == RequesterState.Idle) {
-            HomeScreen(
+        when {
+            helperState != HelperState.Idle -> HelperFlow(
+                store = container.helper,
+                scanner = container.scanner,
+                camera = container.camera,
+                makeCamera = container::makeCamera,
+                scope = container.scope,
+            )
+            requesterState != RequesterState.Idle ->
+                RequesterFlow(container.requester, container.gallery, container.scope)
+            else -> HomeScreen(
                 environment = container.config.environment,
                 ask = { container.scope.launch { container.requester.startAsking() } },
+                help = container.helper::startHelping,
             )
-        } else {
-            RequesterFlow(container.requester, container.gallery, container.scope)
         }
     }
 }
 
 @Composable
-fun HomeScreen(environment: AppConfig.Environment, ask: () -> Unit) {
+fun HomeScreen(environment: AppConfig.Environment, ask: () -> Unit, help: () -> Unit) {
     Column(
         Modifier.fillMaxSize().padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -73,6 +85,9 @@ fun HomeScreen(environment: AppConfig.Environment, ask: () -> Unit) {
         Spacer(Modifier.weight(1f))
         Button(onClick = ask, modifier = Modifier.fillMaxWidth()) {
             Text("Ask someone nearby", Modifier.padding(vertical = 8.dp))
+        }
+        OutlinedButton(onClick = help, modifier = Modifier.fillMaxWidth()) {
+            Text("Help someone", Modifier.padding(vertical = 8.dp))
         }
         if (environment != AppConfig.Environment.RELEASE) {
             Text(environment.name.lowercase(), style = MaterialTheme.typography.bodySmall)

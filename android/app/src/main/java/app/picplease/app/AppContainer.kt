@@ -10,6 +10,17 @@ import app.picplease.core.OkHttpWebSocketConnector
 import app.picplease.core.RealtimeClient
 import app.picplease.core.Role
 import app.picplease.core.TokenStore
+import app.picplease.helper.CameraAccess
+import app.picplease.helper.CameraController
+import app.picplease.helper.CameraViewModel
+import app.picplease.helper.HelperSessionStore
+import app.picplease.helper.ImageCompressor
+import app.picplease.helper.LifecycleWatcher
+import app.picplease.helper.QRScanner
+import app.picplease.helper.UploadCoordinator
+import app.picplease.helper.UploadJobStore
+import app.picplease.helper.UploadQueue
+import app.picplease.helper.WorkManagerUploader
 import app.picplease.requester.DownloadService
 import app.picplease.requester.LocalGalleryStore
 import app.picplease.requester.PhotoLedger
@@ -58,6 +69,35 @@ class AppContainer(context: Context) {
             ReceivingViewModel(sessionId, api, downloads, saver, gallery, ledger, scope)
         },
     )
+
+    // Helper
+
+    /** The job list and the JPEGs waiting to upload; not backed up. */
+    private val uploadsDirectory = File(app.noBackupFilesDir, "uploads").apply { mkdirs() }
+    val uploader = WorkManagerUploader(app)
+    val uploads = UploadCoordinator(
+        api = api,
+        queue = UploadQueue(UploadJobStore(File(uploadsDirectory, "jobs.json")), config.fallbackLimits.maxInFlight),
+        uploader = uploader,
+        compressor = ImageCompressor(config.maxImageEdgePixels, config.jpegQuality),
+        directory = uploadsDirectory,
+        scope = scope,
+    )
+    val cameraAccess = CameraAccess(app)
+    val camera by lazy { CameraController(app, cameraAccess) }
+    val scanner by lazy { QRScanner(app, cameraAccess) }
+
+    val helper = HelperSessionStore(
+        api = api,
+        tokens = tokens,
+        uploads = uploads,
+        lifecycle = LifecycleWatcher(api, config.finishGraceSeconds, scope),
+        config = config,
+        scope = scope,
+        realtime = { realtime(Role.HELPER).events() },
+    )
+
+    fun makeCamera() = CameraViewModel(camera, uploads, connectivity, helper, scope)
 
     companion object {
         /** Debug builds talk to the local backend; release builds to api.picplease.app. */
