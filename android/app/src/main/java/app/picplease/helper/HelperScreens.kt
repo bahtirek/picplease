@@ -1,8 +1,13 @@
 package app.picplease.helper
 
+import android.annotation.SuppressLint
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
+import android.view.MotionEvent
+import android.view.View
+import androidx.camera.core.ZoomState
+import androidx.camera.view.CameraController as CameraXController
 import androidx.camera.view.PreviewView
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -16,6 +21,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -32,21 +38,30 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.Observer
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import java.util.Locale
+import kotlin.math.roundToInt
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /** docs/mobile/ui-wording.md. Strings marked proposed there are not final yet. */
@@ -70,6 +85,12 @@ object HelperWording {
     const val CAMERA_OFF = "Camera access is off. Turn it on in Settings to help."
     const val OPEN_SETTINGS = "Open Settings"
     fun sent(n: Int) = "$n sent"
+
+    /** "1x", "1.5x", "0.5x": one decimal, none for whole numbers. */
+    fun zoom(ratio: Float): String {
+        val tenths = Math.round(ratio * 10)
+        return if (tenths % 10 == 0) "${tenths / 10}x" else String.format(Locale.ROOT, "%.1fx", tenths / 10f)
+    }
 
     fun message(problem: HelperCodeProblem) = when (problem) {
         HelperCodeProblem.USED -> USED
@@ -171,11 +192,68 @@ private fun CameraScreen(model: CameraViewModel, camera: CameraController, scope
             camera.detach()
         }
     }
+    // Pinch and tap are CameraX's preview gestures; this shows their feedback. The tap position comes from a
+    // touch listener that lets every event through to the preview.
+    val lastTap = remember { arrayOfNulls<Offset>(1) }
+    var focusAt by remember { mutableStateOf<Offset?>(null) }
+    var focusTap by remember { mutableIntStateOf(0) }
+    var zoomLabel by remember { mutableStateOf<String?>(null) }
+    var zoomChange by remember { mutableIntStateOf(0) }
+    DisposableEffect(camera, owner) {
+        var lastRatio: Float? = null
+        val zoomObserver = Observer<ZoomState> { zoom ->
+            if (lastRatio != null && zoom.zoomRatio != lastRatio) {
+                zoomLabel = HelperWording.zoom(zoom.zoomRatio)
+                zoomChange++
+            }
+            lastRatio = zoom.zoomRatio
+        }
+        val focusObserver = Observer<Int> { state ->
+            val tap = lastTap[0]
+            if (state == CameraXController.TAP_TO_FOCUS_STARTED && tap != null) {
+                lastTap[0] = null
+                focusAt = tap
+                focusTap++
+            }
+        }
+        camera.zoomState.observe(owner, zoomObserver)
+        camera.tapToFocusState.observe(owner, focusObserver)
+        onDispose {
+            camera.zoomState.removeObserver(zoomObserver)
+            camera.tapToFocusState.removeObserver(focusObserver)
+        }
+    }
+    LaunchedEffect(focusTap) {
+        if (focusTap > 0) {
+            delay(1_000)
+            focusAt = null
+        }
+    }
+    LaunchedEffect(zoomChange) {
+        if (zoomChange > 0) {
+            delay(1_000)
+            zoomLabel = null
+        }
+    }
+
     Box(Modifier.fillMaxSize().background(Color.Black)) {
         AndroidView(
-            factory = { context -> PreviewView(context).also { camera.attach(it, owner) } },
+            factory = { context ->
+                PreviewView(context).also {
+                    it.setOnTouchListener(recordTap(lastTap))
+                    camera.attach(it, owner)
+                }
+            },
             modifier = Modifier.fillMaxSize(),
         )
+        focusAt?.let { point ->
+            Box(
+                Modifier
+                    .offset { IntOffset(point.x.roundToInt() - 36.dp.roundToPx(), point.y.roundToInt() - 36.dp.roundToPx()) }
+                    .size(72.dp)
+                    .border(2.dp, Color.Yellow, RoundedCornerShape(4.dp)),
+            )
+        }
         Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
             if (!online) {
                 Text(
@@ -191,6 +269,16 @@ private fun CameraScreen(model: CameraViewModel, camera: CameraController, scope
                 }
             }
             Spacer(Modifier.weight(1f))
+            zoomLabel?.let { label ->
+                Surface(shape = RoundedCornerShape(50), color = Color.Black.copy(alpha = 0.7f)) {
+                    Text(
+                        label,
+                        Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                        color = Color.White,
+                        fontWeight = FontWeight.Bold,
+                    )
+                }
+            }
             AnimatedVisibility(toast, enter = fadeIn(), exit = fadeOut()) {
                 Surface(shape = RoundedCornerShape(50), color = Color.Black.copy(alpha = 0.7f)) {
                     Text(
@@ -234,6 +322,13 @@ private fun CameraScreen(model: CameraViewModel, camera: CameraController, scope
             }
         }
     }
+}
+
+/** Records where a single-finger tap lifts; returns false so the preview still handles every event. */
+@SuppressLint("ClickableViewAccessibility") // Observes only: the preview's own gestures do the work.
+private fun recordTap(into: Array<Offset?>) = View.OnTouchListener { _, event ->
+    if (event.actionMasked == MotionEvent.ACTION_UP && event.pointerCount == 1) into[0] = Offset(event.x, event.y)
+    false
 }
 
 @Composable

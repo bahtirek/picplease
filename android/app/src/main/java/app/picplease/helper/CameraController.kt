@@ -7,11 +7,13 @@ import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.ImageCapture
 import androidx.camera.core.ImageCaptureException
 import androidx.camera.core.ImageProxy
+import androidx.camera.core.ZoomState
 import androidx.camera.view.CameraController as CameraXController
 import androidx.camera.view.LifecycleCameraController
 import androidx.camera.view.PreviewView
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.LiveData
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.BinaryBitmap
 import com.google.zxing.DecodeHintType
@@ -44,12 +46,21 @@ class CameraAccess(private val context: Context) {
 /**
  * CameraX for live shots. The screen attaches its preview; the camera runs between `start` and `stop` and pauses
  * with the activity. A shot is saved by CameraX to a temporary file (with the right orientation tag), read back
- * and deleted.
+ * and deleted. Pinch to zoom and tap to focus are CameraX's own preview gestures; the screen shows their
+ * feedback from `zoomState` and `tapToFocusState`.
  */
 class CameraController(private val context: Context, private val access: CameraAccess) : CameraControlling {
     private val controller = LifecycleCameraController(context).apply {
         setEnabledUseCases(CameraXController.IMAGE_CAPTURE)
+        isPinchToZoomEnabled = true
+        isTapToFocusEnabled = true
     }
+
+    /** The zoom (1 is the main lens), for the label shown while pinching. */
+    val zoomState: LiveData<ZoomState> get() = controller.zoomState
+
+    /** A tap's focus progress (`CameraXController.TAP_TO_FOCUS_*`), for the focus square. */
+    val tapToFocusState: LiveData<Int> get() = controller.tapToFocusState
     private var owner: LifecycleOwner? = null
     private var running = false
 

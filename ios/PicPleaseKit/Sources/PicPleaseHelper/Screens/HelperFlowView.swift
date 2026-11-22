@@ -111,11 +111,50 @@ struct ScanScreen: View {
 struct CameraScreen: View {
     @State var model: CameraViewModel
     @Environment(\.scenePhase) private var scenePhase
+    /// Where the last tap landed, shown as a focus square for a moment.
+    @State private var focusPoint: CGPoint?
+    @State private var focusTap = 0
+    /// The zoom shown while pinching, hidden a moment after.
+    @State private var zoomLabel: String?
+    @State private var zoomChange = 0
 
     var body: some View {
         ZStack {
             if let controller = model.camera as? CameraController {
-                CameraPreview(session: controller.session).ignoresSafeArea()
+                CameraPreview(
+                    session: controller.session,
+                    onPinchBegan: { controller.pinchBegan() },
+                    onPinch: { scale in
+                        zoomLabel = HelperWording.zoom(controller.pinched(scale: scale))
+                        zoomChange += 1
+                    },
+                    onTap: { onScreen, inCamera in
+                        controller.focus(at: inCamera)
+                        focusPoint = onScreen
+                        focusTap += 1
+                    }
+                )
+                .ignoresSafeArea()
+                .overlay(alignment: .topLeading) {
+                    if let focusPoint {
+                        RoundedRectangle(cornerRadius: 4)
+                            .stroke(.yellow, lineWidth: 2)
+                            .frame(width: 72, height: 72)
+                            .position(focusPoint)
+                            .allowsHitTesting(false)
+                            .transition(.opacity)
+                    }
+                }
+                .task(id: focusTap) {
+                    guard focusTap > 0 else { return }
+                    try? await Task.sleep(for: .seconds(1))
+                    withAnimation { focusPoint = nil }
+                }
+                .task(id: zoomChange) {
+                    guard zoomChange > 0 else { return }
+                    try? await Task.sleep(for: .seconds(1))
+                    withAnimation { zoomLabel = nil }
+                }
             } else {
                 Color.black.ignoresSafeArea()
             }
@@ -135,6 +174,14 @@ struct CameraScreen: View {
                         .transition(.opacity)
                 }
                 Spacer()
+                if let zoomLabel {
+                    Text(zoomLabel)
+                        .font(.callout.monospacedDigit().bold())
+                        .padding(.horizontal, 12).padding(.vertical, 6)
+                        .background(.ultraThinMaterial, in: .capsule)
+                        .allowsHitTesting(false)
+                        .transition(.opacity)
+                }
                 if model.showSendingToast {
                     Text(HelperWording.sending)
                         .padding(.horizontal, 16).padding(.vertical, 8)

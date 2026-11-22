@@ -10,6 +10,7 @@
 | PhotoLedger (4) | Status after `markSaved`. `unacknowledged` list. `markAcknowledged`. `clear`. |
 | Helper store (11) | Valid scan to shooting. Already claimed. Unknown code. Deep link skips scanning. Offline claim shows an error. Finish to wrappingUp once URLs ready. `session.ended`. `session.finished`. Finished snapshot on foreground. Done and reset clear the token. Restore with a gone session. |
 | CameraViewModel (6) | Shutter blocked offline. With 5 in flight the alert shows and the shutter is disabled, with no backend call. Capture, compress, enqueue. Alert dismisses when a slot frees. Finish waits for pending URLs. Denied camera. |
+| Camera zoom (2) | Zoom label: one decimal, none for whole numbers ("1x", "1.5x"). Pinch stays in range: from the widest lens to 10x the main lens, starting at the main lens (iOS; CameraX keeps the range on Android). |
 | LifecycleWatcher (4) | Background sends the grace Finish. Foreground within grace resumes. Foreground after grace checks status. Rapid flapping sends no duplicates. |
 | UploadCoordinator (10) | Order of compress, URL, hand-off. Limit reached keeps the job queued. Expired URL asks for a new one (3 times). 4th failure marks failed. Success triggers confirm. Failed confirm retries without re-uploading. Session gone discards. `recover()` confirms finished jobs. `recover()` re-issues for queued jobs. `stop()` leaves uploads running. |
 | UploadQueue (5) | Enqueue counts as in flight. Sixth refused. Done frees a slot. `awaitingUrlCount`. `discardAll`. |
