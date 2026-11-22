@@ -2,41 +2,51 @@ import PicPleaseHelper
 import PicPleaseRequester
 import SwiftUI
 import UIKit
+import UserNotifications
+
+/// The stores and the shell, once per process, so the app delegate (push taps on a cold start) and the
+/// UI share them.
+@MainActor
+final class AppSession {
+    static let shared = AppSession()
+
+    let container: AppContainer
+    let requester: RequesterSessionStore
+    let helper: HelperSessionStore
+    let shell: AppShell
+
+    private init() {
+        container = AppContainer.shared
+        requester = container.makeRequesterStore()
+        helper = container.makeHelperStore()
+        shell = AppShell(helper: helper, requester: requester, linkHost: container.config.linkHost)
+    }
+}
 
 @main
 struct PicPleaseApp: App {
     @UIApplicationDelegateAdaptor private var delegate: AppDelegate
     @Environment(\.scenePhase) private var scenePhase
-    @State private var container: AppContainer
-    @State private var requester: RequesterSessionStore
-    @State private var helper: HelperSessionStore
-
-    init() {
-        let container = AppContainer.shared
-        _container = State(initialValue: container)
-        _requester = State(initialValue: container.makeRequesterStore())
-        _helper = State(initialValue: container.makeHelperStore())
-    }
+    private let session = AppSession.shared
 
     var body: some Scene {
         WindowGroup {
-            RootView(requester: requester, helper: helper)
-                .environment(container)
-                .task {
-                    // If both roles have a live session, the helper wins (docs/mobile/shell.md).
-                    await helper.restore()
-                    if helper.state == .idle { await requester.restore() }
-                }
+            RootView(requester: session.requester, helper: session.helper, shell: session.shell)
+                .environment(session.container)
+                .task { await session.shell.onLaunch() }
+                // Universal links (Associated Domains) arrive here in a SwiftUI app.
+                .onOpenURL { url in Task { await session.shell.onOpenLink(url) } }
         }
         .onChange(of: scenePhase) { _, phase in
+            let container = session.container
             switch phase {
             case .background:
-                helper.enterBackground()
-                requester.enterBackground()
+                session.helper.enterBackground()
+                session.requester.enterBackground()
                 if container.uploads.counts.inFlight > 0 { RetryTask.schedule() }
             case .active:
-                requester.enterForeground()
-                Task { await helper.enterForeground() }
+                session.requester.enterForeground()
+                Task { await session.helper.enterForeground() }
             default:
                 break
             }
@@ -44,13 +54,15 @@ struct PicPleaseApp: App {
     }
 }
 
-/// Forwards the APNs device token to PushRegistrar, keeps the background-session handler, and registers
-/// the upload retry task before launch finishes.
-final class AppDelegate: NSObject, UIApplicationDelegate {
+/// Forwards the APNs device token to PushRegistrar, push taps to the shell, keeps the background-session
+/// handler, and registers the upload retry task before launch finishes.
+final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDelegate {
     func application(
         _ application: UIApplication, didFinishLaunchingWithOptions options: [UIApplication.LaunchOptionsKey: Any]?
     ) -> Bool {
         RetryTask.register { await AppContainer.forBackgroundWork().uploads.recover() }
+        // Set before launch finishes, or a tap that cold-starts the app is lost.
+        UNUserNotificationCenter.current().delegate = self
         return true
     }
 
@@ -71,5 +83,22 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
             return
         }
         AppContainer.forBackgroundWork().uploader.keepSystemCompletion(completionHandler)
+    }
+
+    // MARK: UNUserNotificationCenterDelegate
+
+    nonisolated func userNotificationCenter(
+        _ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse
+    ) async {
+        let sessionId = NotificationRouter.sessionId(from: response.notification.request.content.userInfo)
+        Task { @MainActor in await AppSession.shared.shell.onPushTap(sessionId: sessionId) }
+    }
+
+    nonisolated func userNotificationCenter(
+        _ center: UNUserNotificationCenter, willPresent notification: UNNotification
+    ) async -> UNNotificationPresentationOptions {
+        let sessionId = NotificationRouter.sessionId(from: notification.request.content.userInfo)
+        let show = await MainActor.run { AppSession.shared.shell.shouldPresentPush(sessionId: sessionId) }
+        return show ? [.banner, .list, .sound] : []
     }
 }

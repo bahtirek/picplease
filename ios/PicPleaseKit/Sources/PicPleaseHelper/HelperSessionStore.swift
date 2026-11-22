@@ -122,6 +122,12 @@ public final class HelperSessionStore {
         begin(claimed.sessionId, limits: claimed.limits)
     }
 
+    /// A link for our domain and `/s/` path that does not parse (no secret, bad session id).
+    public func openedInvalidLink() {
+        guard state == .idle || state == .scanning else { return }
+        state = .codeProblem(.invalid)
+    }
+
     /// The camera (scanner or shutter) is not allowed.
     public func cameraDenied() {
         guard state == .scanning || state == .shooting else { return }
