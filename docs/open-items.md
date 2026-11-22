@@ -6,7 +6,7 @@ Content moderation (before launch). Rate limit values and the proposed size and 
 
 ## Mobile
 
-Minimum Android version (iOS 17 decided; iOS first decided). Flash and front-camera switch. Content moderation (a backend decision that affects UI). Decided in slice 8b: no lifetime photo cap and no 36 hour reminder for now. Final wording of the proposed strings. Accessibility (VoiceOver and TalkBack for the camera and QR flows) is not designed yet. Privacy policy, store listings and an abuse-report path are needed before launch.
+Flash and front-camera switch. Content moderation (a backend decision that affects UI). Decided in slice 8b: no lifetime photo cap and no 36 hour reminder for now. Final wording of the proposed strings. Accessibility (VoiceOver and TalkBack for the camera and QR flows) is not designed yet. Privacy policy, store listings and an abuse-report path are needed before launch.
 
 ## Also pending
 

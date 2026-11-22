@@ -38,3 +38,8 @@ Run from backend/ with Node 24 (`.nvmrc`; npm refuses other versions).
 iOS (from ios/, Xcode 26, iOS 17+; decisions in docs/mobile/decisions.md):
 - `xcodebuild test -project PicPlease.xcodeproj -scheme PicPlease -destination 'platform=iOS Simulator,name=iPhone 17,OS=26.3.1'` — all iOS tests (package and app-hosted)
 - `swift format lint -r PicPlease PicPleaseTests PicPleaseKit/Sources PicPleaseKit/Tests` — lint; `swift format format -i -r ...` to format
+
+Android (from android/, JDK 17, Android SDK in ~/Library/Android/sdk; decisions in docs/mobile/decisions.md):
+- `./gradlew :app:testDebugUnitTest` — all Android unit tests; add `--tests 'app.picplease.requester.*'` for one area
+- `./gradlew :app:assembleDebug` / `:app:installDebug` — build / install the debug app (local backend via `adb reverse tcp:3000 tcp:3000`)
+- `./gradlew :app:lintDebug` — Android lint
