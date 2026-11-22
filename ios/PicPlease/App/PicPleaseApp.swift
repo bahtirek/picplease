@@ -92,18 +92,34 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
 
     // MARK: UNUserNotificationCenterDelegate
 
+    // Completion-handler forms, finished on the main thread. The `async` forms ran their completion on a
+    // concurrency thread, and UIKit aborted the app on a push tap (it asserts the main thread there).
+
     nonisolated func userNotificationCenter(
-        _ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse
-    ) async {
+        _ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
+        withCompletionHandler completionHandler: @escaping () -> Void
+    ) {
         let sessionId = NotificationRouter.sessionId(from: response.notification.request.content.userInfo)
-        Task { @MainActor in await AppSession.shared.shell.onPushTap(sessionId: sessionId) }
+        nonisolated(unsafe) let done = completionHandler
+        DispatchQueue.main.async {
+            MainActor.assumeIsolated {
+                done()
+                Task { await AppSession.shared.shell.onPushTap(sessionId: sessionId) }
+            }
+        }
     }
 
     nonisolated func userNotificationCenter(
-        _ center: UNUserNotificationCenter, willPresent notification: UNNotification
-    ) async -> UNNotificationPresentationOptions {
+        _ center: UNUserNotificationCenter, willPresent notification: UNNotification,
+        withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
+    ) {
         let sessionId = NotificationRouter.sessionId(from: notification.request.content.userInfo)
-        let show = await MainActor.run { AppSession.shared.shell.shouldPresentPush(sessionId: sessionId) }
-        return show ? [.banner, .list, .sound] : []
+        nonisolated(unsafe) let done = completionHandler
+        DispatchQueue.main.async {
+            MainActor.assumeIsolated {
+                let show = AppSession.shared.shell.shouldPresentPush(sessionId: sessionId)
+                done(show ? [.banner, .list, .sound] : [])
+            }
+        }
     }
 }
