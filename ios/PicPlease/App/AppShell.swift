@@ -10,7 +10,7 @@ final class AppShell {
     /// Shown once as an alert, for example when a link arrives while a session is in progress.
     var notice: String?
 
-    static let busyNotice = "Finish your current session first, then open the link again."
+    static let busyNotice = "You're already in a session. Finish it first, then scan the new session code."
 
     let router: RootRouter
     private let restorer: SessionRestorer

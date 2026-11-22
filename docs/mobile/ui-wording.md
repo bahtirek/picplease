@@ -35,5 +35,5 @@ From the original spec unless marked.
 | Helper everything sent | proposed (iOS helper slice): "Thanks for helping!" with "Done" (Wrap-up text while photos still send) |
 | Helper code problem and Session ended buttons | proposed (iOS helper slice): "OK" |
 | Helper camera denied | proposed (iOS helper slice): "Camera access is off. Turn it on in Settings to help." Buttons "Open Settings" and "Cancel" |
-| Link opened while helping or asking | proposed (iOS shell slice): alert "Finish your current session first, then open the link again." with "OK" |
+| Code scanned while helping or asking | owner wording 2026-11-21: alert "You're already in a session. Finish it first, then scan the new session code." with "OK" |
 | Camera usage text (iOS) | proposed: "PicPlease uses the camera to scan a code and take photos for the person you're helping." |
