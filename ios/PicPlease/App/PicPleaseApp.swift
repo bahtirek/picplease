@@ -34,8 +34,13 @@ struct PicPleaseApp: App {
             RootView(requester: session.requester, helper: session.helper, shell: session.shell)
                 .environment(session.container)
                 .task { await session.shell.onLaunch() }
-                // Universal links (Associated Domains) arrive here in a SwiftUI app.
+                // Universal links (Associated Domains) arrive as a URL or, on some launches, only as a
+                // browsing activity. Both go to the shell, which drops a second delivery of the same link.
                 .onOpenURL { url in Task { await session.shell.onOpenLink(url) } }
+                .onContinueUserActivity(NSUserActivityTypeBrowsingWeb) { activity in
+                    guard let url = activity.webpageURL else { return }
+                    Task { await session.shell.onOpenLink(url) }
+                }
         }
         .onChange(of: scenePhase) { _, phase in
             let container = session.container

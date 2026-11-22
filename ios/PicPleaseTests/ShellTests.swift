@@ -21,6 +21,15 @@ import Testing
         #expect(helper.activity == .live)
     }
 
+    @Test func sameLinkDeliveredTwiceClaimsOnce() async {
+        let shell = self.shell
+        let start = Date()
+        #expect(await shell.onOpenLink(Self.link, now: start) == .claimed)
+        #expect(await shell.onOpenLink(Self.link, now: start.addingTimeInterval(1)) == .ignored)
+        #expect(helper.claimed.count == 1)
+        #expect(shell.notice == nil)
+    }
+
     @Test func linkWhileHelpingIsIgnoredWithAMessage() async {
         let shell = self.shell
         await shell.onLaunch()
@@ -33,7 +42,7 @@ import Testing
         // Asking counts too.
         helper.activity = .idle
         requester.activity = .live
-        #expect(await shell.onOpenLink(Self.link) == .busy)
+        #expect(await shell.onOpenLink(Self.link, now: Date().addingTimeInterval(10)) == .busy)
         #expect(helper.claimed.isEmpty)
     }
 

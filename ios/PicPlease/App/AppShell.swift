@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import os
 
 /// The app entry's three ways in (docs/mobile/shell.md): launch, an opened link, a push tap.
 /// Links and taps wait for the launch restore, so a cold start sees the restored session first.
@@ -16,6 +17,11 @@ final class AppShell {
     private let links: DeepLinkHandler
     private let notifications: NotificationRouter
     @ObservationIgnored private var launchTask: Task<Void, Never>?
+    /// iOS may hand the same universal link over twice (as a URL and as a browsing activity).
+    @ObservationIgnored private var lastLink: (url: URL, at: Date)?
+    private static let duplicateWindow: TimeInterval = 5
+    /// Never logs the fragment: it is the pairing secret.
+    private static let log = Logger(subsystem: "app.picplease.ios", category: "shell")
 
     init(helper: any HelperShellRole, requester: any RequesterShellRole, linkHost: String) {
         router = RootRouter(helper: helper, requester: requester)
@@ -34,10 +40,22 @@ final class AppShell {
     }
 
     @discardableResult
-    func onOpenLink(_ url: URL) async -> DeepLinkHandler.Outcome {
-        guard links.canHandle(url) else { return .ignored }
+    func onOpenLink(_ url: URL, now: Date = Date()) async -> DeepLinkHandler.Outcome {
+        Self.log.info(
+            "link host=\(url.host() ?? "-", privacy: .public) path=\(url.path(), privacy: .public) fragment=\(url.fragment() != nil, privacy: .public)"
+        )
+        guard links.canHandle(url) else {
+            Self.log.info("link ignored: not ours")
+            return .ignored
+        }
+        if let last = lastLink, last.url == url, now.timeIntervalSince(last.at) < Self.duplicateWindow {
+            Self.log.info("link ignored: delivered twice")
+            return .ignored
+        }
+        lastLink = (url, now)
         await onLaunch()
         let outcome = await links.handle(url)
+        Self.log.info("link outcome=\(String(describing: outcome), privacy: .public)")
         if outcome == .busy { notice = Self.busyNotice }
         return outcome
     }
