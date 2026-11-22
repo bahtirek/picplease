@@ -1,7 +1,7 @@
 import type { SessionState } from '../database/sessions.repository';
 
-/** Owner decision (slice 8b): at most one photo push per session per 60 s. */
-export const PUSH_COOLDOWN_SECONDS = 60;
+/** Owner decision (slice 8b; 60 s, lowered to 30 s on 2026-11-21): at most one photo push per session per 30 s. */
+export const PUSH_COOLDOWN_SECONDS = 30;
 
 /** Photos can arrive (and so be pushed) while claimed, or finished during the window. */
 export const PUSH_SESSION_STATES: readonly SessionState[] = ['claimed', 'finished'];

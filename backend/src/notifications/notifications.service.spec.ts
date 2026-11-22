@@ -98,9 +98,17 @@ describe('Notifications', () => {
     expect(push.sent).toHaveLength(1);
     expect(push.sent[0]?.message.collapseKey).toBe(`photos-${id}`);
 
-    // Once the 60 s cooldown has passed, the next photo pushes again.
+    // Still inside the 30 s cooldown: no push.
     await db.pool.query(
-      "UPDATE sessions SET last_push_at = now() - interval '61 seconds' WHERE id = $1",
+      "UPDATE sessions SET last_push_at = now() - interval '29 seconds' WHERE id = $1",
+      [id],
+    );
+    await photoUploaded(id);
+    expect(push.sent).toHaveLength(1);
+
+    // Once the 30 s cooldown has passed, the next photo pushes again.
+    await db.pool.query(
+      "UPDATE sessions SET last_push_at = now() - interval '31 seconds' WHERE id = $1",
       [id],
     );
     await photoUploaded(id);

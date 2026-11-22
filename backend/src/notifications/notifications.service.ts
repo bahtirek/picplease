@@ -34,7 +34,7 @@ export class NotificationsService {
   }
 
   /**
-   * One push per burst: takes the session's 60 s push slot (one conditional UPDATE), then
+   * One push per burst: takes the session's 30 s push slot (one conditional UPDATE), then
    * sends the same collapsed message to each device. Returns how many pushes were accepted.
    */
   async notifyPhotoReady(sessionId: string): Promise<number> {
