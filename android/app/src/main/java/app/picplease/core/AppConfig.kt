@@ -20,7 +20,7 @@ data class AppConfig(
     /** Used until the server sends the real limits in the create or claim response. */
     val fallbackLimits: SessionLimits = SessionLimits.FALLBACK,
     /** Client-side image limits (not sent by the server). */
-    val maxImageEdgePixels: Int = 2560,
+    val maxImageEdgePixels: Int = 4032,
     val jpegQuality: Int = 80,
 ) {
     enum class Environment {

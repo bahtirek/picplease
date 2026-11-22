@@ -13,12 +13,12 @@ import kotlinx.coroutines.withContext
 class CompressException : Exception("Photo could not be compressed")
 
 /**
- * Bakes in the orientation, resizes so the longest edge is at most 2560 (never upscales), encodes JPEG at quality
+ * Bakes in the orientation, resizes so the longest edge is at most 4032 (a 12 MP photo stays full size; never upscales), encodes JPEG at quality
  * 80 and writes no metadata (`Bitmap.compress` writes no EXIF, so no location leaves the phone;
  * docs/mobile/helper.md). Runs off the main thread. Like iOS and the web page: over `maxBytes`, it tries quality
  * 50, then 35, then gives up.
  */
-class ImageCompressor(private val maxEdge: Int = 2560, quality: Int = 80) : ImageCompressing {
+class ImageCompressor(private val maxEdge: Int = 4032, quality: Int = 80) : ImageCompressing {
     private val qualities = listOf(quality, 50, 35).filter { it <= quality }
 
     override suspend fun compress(data: ByteArray, maxBytes: Int): ByteArray =

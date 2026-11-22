@@ -27,9 +27,9 @@ class ImageCompressorTest {
     private val compressor = ImageCompressor()
     private val maxBytes = 5 * 1024 * 1024
 
-    @Test fun longestEdgeAtMost2560() {
-        val output = compressor.compressNow(jpeg(4000, 3000), maxBytes)
-        assertEquals(2560 to 1920, size(output))
+    @Test fun longestEdgeAtMost4032() {
+        val output = compressor.compressNow(jpeg(5000, 3750), maxBytes)
+        assertEquals(4032 to 3024, size(output))
     }
 
     @Test fun locationRemoved() {

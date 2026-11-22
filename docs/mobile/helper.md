@@ -13,7 +13,7 @@
 - Flash and a front-camera switch are not in the spec (undecided).
 - The camera keeps focusing on its own. Pinch to zoom: it starts at the main lens (1x), goes out to the ultra-wide where the phone has one and in up to 10x on iOS (the phone's own limit on Android), switching lenses as the system camera does; a "1.5x" label shows while the zoom changes and for a second after. Tap to focus: focus and exposure follow that spot, and a square shows there for a second. No other camera controls. (Owner decision, 2026-11-22.)
 
-**Compression** (`ImageCompressor`): bake in orientation, resize so the longest edge is at most 2560 (never upscale), encode JPEG at quality 0.8, strip all metadata including location. Runs off the main thread.
+**Compression** (`ImageCompressor`): bake in orientation, resize so the longest edge is at most 4032, so a normal 12 MP photo is sent at full resolution (never upscale; Android captures at about 12 MP, owner decision 2026-11-22), encode JPEG at quality 0.8, strip all metadata including location. Runs off the main thread.
 
 **Upload pipeline** (one photo):
 1. Shutter tapped: online? slot free?

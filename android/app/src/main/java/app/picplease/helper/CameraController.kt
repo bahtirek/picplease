@@ -3,11 +3,15 @@ package app.picplease.helper
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
+import android.util.Size
 import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.ImageCapture
 import androidx.camera.core.ImageCaptureException
 import androidx.camera.core.ImageProxy
 import androidx.camera.core.ZoomState
+import androidx.camera.core.resolutionselector.AspectRatioStrategy
+import androidx.camera.core.resolutionselector.ResolutionSelector
+import androidx.camera.core.resolutionselector.ResolutionStrategy
 import androidx.camera.view.CameraController as CameraXController
 import androidx.camera.view.LifecycleCameraController
 import androidx.camera.view.PreviewView
@@ -52,6 +56,14 @@ class CameraAccess(private val context: Context) {
 class CameraController(private val context: Context, private val access: CameraAccess) : CameraControlling {
     private val controller = LifecycleCameraController(context).apply {
         setEnabledUseCases(CameraXController.IMAGE_CAPTURE)
+        // About 12 MP (4:3), like the iPhone: high-resolution sensors (48 MP and up) would make files over the
+        // 5 MB limit and slow captures.
+        imageCaptureResolutionSelector = ResolutionSelector.Builder()
+            .setAspectRatioStrategy(AspectRatioStrategy.RATIO_4_3_FALLBACK_AUTO_STRATEGY)
+            .setResolutionStrategy(
+                ResolutionStrategy(Size(4032, 3024), ResolutionStrategy.FALLBACK_RULE_CLOSEST_LOWER_THEN_HIGHER),
+            )
+            .build()
         isPinchToZoomEnabled = true
         isTapToFocusEnabled = true
     }

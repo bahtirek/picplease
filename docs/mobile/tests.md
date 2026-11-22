@@ -14,7 +14,7 @@
 | LifecycleWatcher (4) | Background sends the grace Finish. Foreground within grace resumes. Foreground after grace checks status. Rapid flapping sends no duplicates. |
 | UploadCoordinator (10) | Order of compress, URL, hand-off. Limit reached keeps the job queued. Expired URL asks for a new one (3 times). 4th failure marks failed. Success triggers confirm. Failed confirm retries without re-uploading. Session gone discards. `recover()` confirms finished jobs. `recover()` re-issues for queued jobs. `stop()` leaves uploads running. |
 | UploadQueue (5) | Enqueue counts as in flight. Sixth refused. Done frees a slot. `awaitingUrlCount`. `discardAll`. |
-| ImageCompressor (4) | Longest edge at most 2560. Location removed. Rotated photo upright. No upscaling. |
+| ImageCompressor (4) | Longest edge at most 4032. Location removed. Rotated photo upright. No upscaling. |
 | Shell (7) | Link while idle starts the claim. Link while helping ignored. Unknown link ignored. Push tap opens Receiving. Stale tap goes Home. Restore picks the helper if both live. Gone sessions land on Home. |
 
 Also test on real devices, with a checklist: airplane mode mid-upload, low power mode, locked phone, app switched away (not swiped), Android battery optimization, a poor network, a tab or app killed during a grace period.

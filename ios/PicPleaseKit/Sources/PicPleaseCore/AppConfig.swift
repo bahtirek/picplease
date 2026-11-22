@@ -40,7 +40,7 @@ public struct AppConfig: Sendable, Equatable {
         reconnectMaxDelay: TimeInterval = 30,
         finishGraceSeconds: Int = 30,
         fallbackLimits: SessionLimits = .fallback,
-        maxImageEdgePixels: Int = 2560,
+        maxImageEdgePixels: Int = 4032,
         jpegQuality: Double = 0.8
     ) {
         self.environment = environment
