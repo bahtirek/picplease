@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -24,6 +25,10 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
@@ -218,18 +223,42 @@ fun ReceivingScreen(
     }
 
     question?.let { text ->
-        // Keep waiting is the default (the filled button).
-        AlertDialog(
-            onDismissRequest = { question = null },
-            title = { Text(text) },
-            confirmButton = { Button({ question = null }) { Text(Wording.KEEP_WAITING) } },
-            dismissButton = {
-                TextButton({
-                    question = null
-                    stop()
-                }) { Text(Wording.STOP, color = MaterialTheme.colorScheme.error) }
+        StopSheet(
+            question = text,
+            stop = {
+                question = null
+                stop()
             },
+            keepWaiting = { question = null },
         )
+    }
+}
+
+/**
+ * The Stop question as a bottom sheet, laid out like the iOS action sheet: the question as the title, a red
+ * "Stop", then "Keep waiting" in bold as the default. Swiping the sheet away or tapping outside keeps waiting.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun StopSheet(question: String, stop: () -> Unit, keepWaiting: () -> Unit) {
+    ModalBottomSheet(onDismissRequest = keepWaiting, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 16.dp)) {
+            Text(
+                question,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
+            )
+            HorizontalDivider()
+            TextButton(stop, Modifier.fillMaxWidth().height(56.dp)) {
+                Text(Wording.STOP, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.titleMedium)
+            }
+            HorizontalDivider()
+            TextButton(keepWaiting, Modifier.fillMaxWidth().height(56.dp)) {
+                Text(Wording.KEEP_WAITING, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
+            }
+        }
     }
 }
 

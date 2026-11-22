@@ -30,6 +30,9 @@ android {
         release {
             buildConfigField("String", "ENVIRONMENT", "\"release\"")
             isMinifyEnabled = false
+            // Until the owner's release key exists: debug-signed, so a release build can be installed to test
+            // against production. Google Play refuses debug-signed uploads.
+            signingConfig = signingConfigs.getByName("debug")
         }
     }
 

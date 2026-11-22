@@ -1,0 +1,48 @@
+Android slice 8a: answers to the owner's questions (2026-11-21)
+
+1. Heartbeat (how a dead live connection is noticed)
+
+The app needs to notice when the live connection dies without being closed
+properly (for example when Wi-Fi drops). Otherwise it waits forever for
+messages that never come.
+
+- iOS: the app sends a WebSocket ping every 25 s and waits up to 10 s for the
+  server to answer. If no answer comes, it closes the connection and
+  reconnects, waiting 1 s, then 2, 4 ... up to 30 s between tries.
+- Android: OkHttp (the WebSocket library) has this built in. It pings every
+  25 s (AppConfig.pingIntervalSeconds). If no answer arrives before the next
+  ping, OkHttp drops the connection and the app reconnects with the same
+  waits as iOS.
+- Difference: Android notices a dead connection after up to 25 s without an
+  answer, iOS after 10 s. The messages sent to the server are the same.
+  OkHttp cannot send a ping on demand, so matching iOS exactly would need a
+  different library. Recommended: keep it.
+
+2. How iOS shows the Stop question and Remove
+
+- Stop: an action sheet that slides up from the bottom. The question is the
+  title, "Stop" is red, and "Keep waiting" is the bold default. Android now
+  uses a bottom sheet in the same layout (owner decision 2026-11-21).
+- Remove: a long press on a photo opens a menu with a red "Remove" and a
+  trash icon. Android does the same with a long-press menu.
+
+3. Picking up a session on launch
+
+This covers the case where the app is gone mid-session. On Android this
+happens often: the system kills apps in the background to free memory, the
+user swipes the app away, or it crashes. On the next launch the app finds the
+saved session and asks the server about it:
+
+- Helper already scanned (claimed or finished): straight back to the
+  receiving screen; it reconnects and fetches photos that are still waiting.
+  The photo record prevents saving a photo twice.
+- Nobody had scanned yet: the session is ended and Home shows, because the QR
+  cannot be shown again (the link is not stored).
+- Session already ended or expired: it is cleared and Home shows.
+- No connection: the session is kept and the next launch tries again.
+
+This is the same logic iOS uses (RequesterSessionStore.restore). On iOS it is
+called from the startup code built in milestone 7 (SessionRestorer), which also
+decides what to do when a helper session and a requester session are both
+live. On Android it is called directly at startup (PicPleaseApp) for now; in
+slice 8c it moves into SessionRestorer together with the helper.
