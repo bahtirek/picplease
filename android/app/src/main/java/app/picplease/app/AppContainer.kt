@@ -99,6 +99,9 @@ class AppContainer(context: Context) {
 
     fun makeCamera() = CameraViewModel(camera, uploads, connectivity, helper, scope)
 
+    /** Launch restore, opened links and push taps (docs/mobile/shell.md). */
+    val shell = AppShell(HelperRole(helper), RequesterRole(requester), config.linkHost)
+
     companion object {
         /** Debug builds talk to the local backend; release builds to api.picplease.app. */
         val currentEnvironment: AppConfig.Environment

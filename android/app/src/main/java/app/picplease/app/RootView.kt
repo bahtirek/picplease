@@ -9,11 +9,13 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.lightColorScheme
@@ -28,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.picplease.core.AppConfig
 import app.picplease.helper.HelperFlow
+import app.picplease.helper.HelperWording
 import app.picplease.helper.HelperState
 import app.picplease.requester.RequesterFlow
 import app.picplease.requester.RequesterState
@@ -48,11 +51,19 @@ fun PicPleaseTheme(content: @Composable () -> Unit) {
     }
 }
 
-/** Home while both roles are idle, otherwise the flow of the active role. The shell (links) comes in 8c. */
+/** Home while both roles are idle, otherwise the flow of the active role (`RootRouter`: the helper wins). */
 @Composable
 fun RootView(container: AppContainer) {
     val requesterState by container.requester.state.collectAsStateWithLifecycle()
     val helperState by container.helper.state.collectAsStateWithLifecycle()
+    val notice by container.shell.notice.collectAsStateWithLifecycle()
+    notice?.let { text ->
+        AlertDialog(
+            onDismissRequest = container.shell::dismissNotice,
+            text = { Text(text) },
+            confirmButton = { TextButton(onClick = container.shell::dismissNotice) { Text(HelperWording.OK) } },
+        )
+    }
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
         when {
             helperState != HelperState.Idle -> HelperFlow(

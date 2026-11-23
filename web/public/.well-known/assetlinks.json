@@ -1,1 +1,12 @@
-[]
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "app.picplease",
+      "sha256_cert_fingerprints": [
+        "41:61:4F:DC:8A:C2:14:C5:C8:33:A9:EE:B9:3D:DA:92:03:B4:C0:6F:A6:BE:1E:C3:A0:FB:EE:B5:B8:C2:06:0C"
+      ]
+    }
+  }
+]

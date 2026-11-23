@@ -31,10 +31,9 @@ class PicPleaseApp : Application() {
                 helper.enterBackground()
             }
         })
-        // A live session from before a crash or kill resumes; a stale token is cleared. The helper first recovers
-        // uploads left on disk. Slice 8c moves both into SessionRestorer.
-        container.scope.launch { requester.restore() }
-        container.scope.launch { helper.restore() }
+        // A live session from before a crash or kill resumes and a stale token is cleared; the helper first
+        // recovers uploads left on disk (SessionRestorer: the helper wins if both are live).
+        container.scope.launch { container.shell.onLaunch() }
     }
 
     /** FCM shows photo pushes on this channel (manifest: default_notification_channel_id). */
