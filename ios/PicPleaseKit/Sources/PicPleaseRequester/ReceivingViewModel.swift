@@ -76,6 +76,19 @@ public final class ReceivingViewModel: ReceivingControlling {
         self.maxAttempts = maxAttempts
         self.checkTimeout = checkTimeout
         self.sleep = sleep
+        // What this session already saved, so the list survives the app being stopped in the background or
+        // force-closed (a new process starts with an empty list otherwise).
+        let earlier = ledger.received(sessionId: sessionId)
+        photos = earlier.filter { !$0.removed }.map {
+            ReceivedPhoto(
+                id: $0.photoId, location: $0.location,
+                thumbnail: UIImage(contentsOfFile: ledger.thumbnailURL($0.photoId).path()))
+        }
+        savedCount = earlier.count
+        savedToGallery = earlier.contains {
+            if case .gallery = $0.location { return true }
+            return false
+        }
     }
 
     // MARK: ReceivingControlling
@@ -146,6 +159,7 @@ public final class ReceivingViewModel: ReceivingControlling {
             case .cameraRoll(let assetId): try await saver.delete(assetId)
             case .gallery(let fileName): try gallery.remove(fileName)
             }
+            try? ledger.markRemoved(photo.id)
             photos.removeAll { $0.id == photo.id }
         } catch {
             removeFailed = true
@@ -193,7 +207,9 @@ public final class ReceivingViewModel: ReceivingControlling {
             }
         }
         await acknowledge(photoId)
-        guard let entry = ledger.entry(photoId), !photos.contains(where: { $0.id == photoId }) else { return }
+        guard let entry = ledger.entry(photoId), !entry.removed, !photos.contains(where: { $0.id == photoId }) else {
+            return
+        }
         photos.append(ReceivedPhoto(id: photoId, location: entry.location, thumbnail: pendingThumbnail))
         pendingThumbnail = nil
         savedCount += 1
@@ -214,6 +230,7 @@ public final class ReceivingViewModel: ReceivingControlling {
         let location = try await save(file, photoId: photoId)
         try ledger.markSaved(photoId, sessionId: sessionId, location: location)
         pendingThumbnail = Self.thumbnail(of: file)
+        Self.keep(pendingThumbnail, at: ledger.thumbnailURL(photoId))
     }
 
     private func save(_ file: URL, photoId: String) async throws -> SavedLocation {
@@ -248,6 +265,13 @@ public final class ReceivingViewModel: ReceivingControlling {
     }
 
     struct InvalidImage: Error {}
+
+    private static func keep(_ thumbnail: UIImage?, at url: URL) {
+        guard let data = thumbnail?.jpegData(compressionQuality: 0.8) else { return }
+        try? FileManager.default.createDirectory(
+            at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try? data.write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+    }
 
     private static func thumbnail(of file: URL) -> UIImage? {
         guard let source = CGImageSourceCreateWithURL(file as CFURL, nil) else { return nil }

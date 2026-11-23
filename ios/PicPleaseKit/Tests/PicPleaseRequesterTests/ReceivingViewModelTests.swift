@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+import UIKit
 
 @testable import PicPleaseCore
 @testable import PicPleaseRequester
@@ -157,7 +158,9 @@ import Testing
         #expect(slow.cancelAllCalls == 1)
         #expect(log.count("save p9") == 0)
         #expect(ledger.status("p9") == nil)
-        #expect(vm2.savedCount == 0)
+        // Only p1, which the first model saved for this session; p9 is not counted.
+        #expect(vm2.savedCount == 1)
+        #expect(vm2.photos.map(\.id) == ["p1"])
     }
 
     @Test func moreOnTheWayOnlyWhenSomethingIsComing() async {
@@ -190,5 +193,40 @@ import Testing
     @Test func moreOnTheWayWhenServerDoesNotAnswer() async {
         api.pendingResult = .failure(.network)
         #expect(await model().isMoreOnTheWay())
+    }
+
+    /// Not in the test list: an owner report (after a restart in the background, Receiving showed only new photos).
+    @Test func restartKeepsTheSessionsPhotos() async throws {
+        let start = Date(timeIntervalSince1970: 1_000)
+        try ledger.markSaved("p2", sessionId: "s1", location: .cameraRoll(assetId: "a2"), savedAt: start + 2)
+        try ledger.markSaved("p1", sessionId: "s1", location: .cameraRoll(assetId: "a1"), savedAt: start + 1)
+        try ledger.markSaved("x1", sessionId: "s0", location: .cameraRoll(assetId: "ax"), savedAt: start)
+        try ledger.markAcknowledged("p1")
+        try ledger.markAcknowledged("p2")
+        // The thumbnail kept for p1 (add-only access cannot read the camera roll back).
+        let thumbnail = UIGraphicsImageRenderer(size: CGSize(width: 4, height: 4)).image { context in
+            UIColor.red.setFill()
+            context.fill(CGRect(x: 0, y: 0, width: 4, height: 4))
+        }
+        try FileManager.default.createDirectory(
+            at: ledger.thumbnailURL("p1").deletingLastPathComponent(), withIntermediateDirectories: true)
+        try #require(thumbnail.jpegData(compressionQuality: 0.8)).write(to: ledger.thumbnailURL("p1"))
+
+        let vm = model()  // A new process: a new model for the same session.
+        #expect(vm.photos.map(\.id) == ["p1", "p2"])
+        #expect(vm.photos.first?.thumbnail != nil)
+        #expect(vm.savedCount == 2)
+
+        vm.photoReady("p3")
+        await vm.idle()
+        #expect(vm.photos.map(\.id) == ["p1", "p2", "p3"])
+        #expect(vm.savedCount == 3)
+
+        // A removed photo stays removed after the next restart, and its thumbnail is gone.
+        await vm.remove(try #require(vm.photos.first))
+        let again = model()
+        #expect(again.photos.map(\.id) == ["p2", "p3"])
+        #expect(again.savedCount == 3)
+        #expect(!FileManager.default.fileExists(atPath: ledger.thumbnailURL("p1").path()))
     }
 }

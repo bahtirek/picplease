@@ -171,4 +171,28 @@ class ReceivingViewModelTest {
         assertTrue(model.isMoreOnTheWay())
         assertEquals(3_000, testScheduler.currentTime - started)
     }
+
+    /** Not in the test list: an owner report (after a restart in the background, Receiving showed only new photos). */
+    @Test fun restartKeepsTheSessionsPhotos() = runTest {
+        ledger.markSaved("p2", "s1", SavedLocation.CameraRoll("u2"), savedAt = 2)
+        ledger.markSaved("p1", "s1", SavedLocation.CameraRoll("u1"), savedAt = 1)
+        ledger.markSaved("x1", "s0", SavedLocation.CameraRoll("ux"), savedAt = 0) // Another session.
+        ledger.markAcknowledged("p1")
+        ledger.markAcknowledged("p2")
+
+        val model = model() // A new process: a new model for the same session.
+        assertEquals(listOf("p1", "p2"), model.ui.value.photos.map { it.id })
+        assertEquals(2, model.ui.value.savedCount)
+
+        model.photoReady("p3")
+        advanceUntilIdle()
+        assertEquals(listOf("p1", "p2", "p3"), model.ui.value.photos.map { it.id })
+        assertEquals(3, model.ui.value.savedCount)
+
+        // A removed photo stays removed after the next restart.
+        model.remove(model.ui.value.photos.first())
+        val again = model()
+        assertEquals(listOf("p2", "p3"), again.ui.value.photos.map { it.id })
+        assertEquals(3, again.ui.value.savedCount)
+    }
 }

@@ -16,11 +16,37 @@ public final class PhotoLedger: @unchecked Sendable {
         case acknowledged
     }
 
+    /// `savedAt` orders the Receiving list; `removed` hides a photo the user removed.
     public struct Entry: Codable, Sendable, Equatable {
         public let photoId: String
         public let sessionId: String
         public var status: Status
         public let location: SavedLocation
+        public var savedAt: Date
+        public var removed: Bool
+
+        public init(
+            photoId: String, sessionId: String, status: Status, location: SavedLocation, savedAt: Date,
+            removed: Bool = false
+        ) {
+            self.photoId = photoId
+            self.sessionId = sessionId
+            self.status = status
+            self.location = location
+            self.savedAt = savedAt
+            self.removed = removed
+        }
+
+        /// Files written before `savedAt` and `removed` existed still load.
+        public init(from decoder: Decoder) throws {
+            let container = try decoder.container(keyedBy: CodingKeys.self)
+            photoId = try container.decode(String.self, forKey: .photoId)
+            sessionId = try container.decode(String.self, forKey: .sessionId)
+            status = try container.decode(Status.self, forKey: .status)
+            location = try container.decode(SavedLocation.self, forKey: .location)
+            savedAt = try container.decodeIfPresent(Date.self, forKey: .savedAt) ?? .distantPast
+            removed = try container.decodeIfPresent(Bool.self, forKey: .removed) ?? false
+        }
     }
 
     private let fileURL: URL
@@ -52,10 +78,38 @@ public final class PhotoLedger: @unchecked Sendable {
         lock.withLock { entries[photoId] }
     }
 
-    public func markSaved(_ photoId: String, sessionId: String, location: SavedLocation) throws {
+    public func markSaved(
+        _ photoId: String, sessionId: String, location: SavedLocation, savedAt: Date = Date()
+    ) throws {
         try mutate {
-            $0[photoId] = Entry(photoId: photoId, sessionId: sessionId, status: .saved, location: location)
+            $0[photoId] = Entry(
+                photoId: photoId, sessionId: sessionId, status: .saved, location: location, savedAt: savedAt)
         }
+    }
+
+    /// The user removed the saved photo: it stays recorded (never saved again) but leaves the list.
+    public func markRemoved(_ photoId: String) throws {
+        try mutate { $0[photoId]?.removed = true }
+        try? FileManager.default.removeItem(at: thumbnailURL(photoId))
+    }
+
+    /// Every photo saved for the session, oldest first, so Receiving shows them again after a restart.
+    public func received(sessionId: String) -> [Entry] {
+        lock.withLock {
+            entries.values.filter { $0.sessionId == sessionId }.sorted {
+                ($0.savedAt, $0.photoId) < ($1.savedAt, $1.photoId)
+            }
+        }
+    }
+
+    /// A small copy of a received photo, kept next to the ledger: with add-only photo access the app cannot
+    /// read the camera roll back after a restart.
+    public func thumbnailURL(_ photoId: String) -> URL {
+        thumbnailsDirectory.appending(path: "\(photoId).jpg")
+    }
+
+    private var thumbnailsDirectory: URL {
+        fileURL.deletingLastPathComponent().appending(path: "thumbnails", directoryHint: .isDirectory)
     }
 
     public func markAcknowledged(_ photoId: String) throws {
@@ -73,6 +127,7 @@ public final class PhotoLedger: @unchecked Sendable {
 
     public func clear() throws {
         try mutate { $0.removeAll() }
+        try? FileManager.default.removeItem(at: thumbnailsDirectory)
     }
 
     private func mutate(_ change: (inout [String: Entry]) -> Void) throws {

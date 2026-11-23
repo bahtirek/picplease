@@ -60,7 +60,19 @@ class ReceivingViewModel(
 
     internal enum class Stage { IDLE, DOWNLOADING, SAVING }
 
-    private val _ui = MutableStateFlow(UiState())
+    /**
+     * Starts with what this session already saved on the phone, so the list survives the app being stopped in the
+     * background or force-closed (the process restarts with an empty list otherwise).
+     */
+    private val _ui = MutableStateFlow(
+        ledger.received(sessionId).let { earlier ->
+            UiState(
+                photos = earlier.filterNot { it.removed }.map { ReceivedPhoto(it.photoId, it.location) },
+                savedCount = earlier.size,
+                savedToGallery = earlier.any { it.location is SavedLocation.Gallery },
+            )
+        },
+    )
     val ui: StateFlow<UiState> = _ui.asStateFlow()
     override val savedCount: Int get() = _ui.value.savedCount
 
@@ -136,6 +148,7 @@ class ReceivingViewModel(
                 is SavedLocation.CameraRoll -> saver.delete(location.uri)
                 is SavedLocation.Gallery -> gallery.remove(location.fileName)
             }
+            runCatching { ledger.markRemoved(photo.id) }
             _ui.update { ui -> ui.copy(photos = ui.photos.filter { it.id != photo.id }) }
         } catch (e: CancellationException) {
             throw e
@@ -188,6 +201,7 @@ class ReceivingViewModel(
         }
         acknowledge(photoId)
         val entry = ledger.entry(photoId) ?: return
+        if (entry.removed) return
         _ui.update { ui ->
             if (ui.photos.any { it.id == photoId }) ui
             else ui.copy(photos = ui.photos + ReceivedPhoto(photoId, entry.location), savedCount = ui.savedCount + 1)

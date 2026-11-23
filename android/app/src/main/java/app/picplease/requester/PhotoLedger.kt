@@ -25,8 +25,16 @@ class PhotoLedger(private val file: File) {
     @Serializable
     enum class Status { @SerialName("saved") SAVED, @SerialName("acknowledged") ACKNOWLEDGED }
 
+    /** `savedAt` (epoch ms) orders the Receiving list; `removed` hides a photo the user removed. */
     @Serializable
-    data class Entry(val photoId: String, val sessionId: String, val status: Status, val location: SavedLocation)
+    data class Entry(
+        val photoId: String,
+        val sessionId: String,
+        val status: Status,
+        val location: SavedLocation,
+        val savedAt: Long = 0,
+        val removed: Boolean = false,
+    )
 
     private val serializer = MapSerializer(String.serializer(), Entry.serializer())
     private var entries: Map<String, Entry> = runCatching {
@@ -37,9 +45,24 @@ class PhotoLedger(private val file: File) {
 
     @Synchronized fun entry(photoId: String): Entry? = entries[photoId]
 
-    fun markSaved(photoId: String, sessionId: String, location: SavedLocation) = mutate {
-        it[photoId] = Entry(photoId, sessionId, Status.SAVED, location)
+    fun markSaved(
+        photoId: String,
+        sessionId: String,
+        location: SavedLocation,
+        savedAt: Long = System.currentTimeMillis(),
+    ) = mutate {
+        it[photoId] = Entry(photoId, sessionId, Status.SAVED, location, savedAt)
     }
+
+    /** The user removed the saved photo: it stays recorded (never saved again) but leaves the list. */
+    fun markRemoved(photoId: String) = mutate { map ->
+        map[photoId]?.let { map[photoId] = it.copy(removed = true) }
+    }
+
+    /** Every photo saved for the session, oldest first, so Receiving shows them again after a restart. */
+    @Synchronized
+    fun received(sessionId: String): List<Entry> =
+        entries.values.filter { it.sessionId == sessionId }.sortedWith(compareBy({ it.savedAt }, { it.photoId }))
 
     fun markAcknowledged(photoId: String) = mutate { map ->
         map[photoId]?.let { map[photoId] = it.copy(status = Status.ACKNOWLEDGED) }
