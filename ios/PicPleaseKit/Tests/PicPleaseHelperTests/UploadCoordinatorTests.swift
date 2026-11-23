@@ -167,4 +167,27 @@ import Testing
         h.uploader.complete(job.id, .success)
         #expect(await eventually { h.job()?.status == .done })
     }
+
+    /// Not in the test list: an owner report (a new session showed "2 sent" from an earlier one).
+    @Test func newSessionStartsAtZeroSent() {
+        // Left behind by a session the app was stopped in before Done: two sent, one still uploading.
+        for _ in 0..<2 {
+            var done = UploadJob(sessionId: "s0", createdAt: Samples.date)
+            done.status = .done
+            h.jobStore.insert(done)
+        }
+        var running = UploadJob(sessionId: "s0", createdAt: Samples.date)
+        running.status = .uploading
+        h.jobStore.insert(running)
+
+        h.coordinator.start(sessionId: "s1", limits: .fallback)
+        #expect(h.coordinator.counts.sent == 0)
+        #expect(h.coordinator.counts.inFlight == 1)  // The earlier upload keeps going.
+        #expect(h.queue.jobs.map(\.id) == [running.id])
+
+        // When it finishes, it does not count for the new session either.
+        running.status = .done
+        h.queue.update(running)
+        #expect(h.coordinator.counts.sent == 0)
+    }
 }

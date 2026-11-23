@@ -152,6 +152,10 @@ public final class UploadQueue {
     private let now: @Sendable () -> Date
     /// The session's `maxInFlight`.
     public var limit: Int
+    /// The session on the camera: `sent` and `failed` count only its photos. In flight counts every session's.
+    public var session: String? {
+        didSet { notify() }
+    }
     private var observers: [UUID: AsyncStream<UploadCounts>.Continuation] = [:]
 
     public init(store: UploadJobStore, limit: Int, now: @escaping @Sendable () -> Date = { Date() }) {
@@ -168,11 +172,12 @@ public final class UploadQueue {
 
     public var counts: UploadCounts {
         let all = jobs
+        let mine = all.filter { session == nil || $0.sessionId == session }
         return UploadCounts(
             inFlight: all.filter(\.status.isInFlight).count,
             awaitingUrl: all.filter { $0.status == .queued && $0.ticket == nil }.count,
-            sent: all.filter { $0.status == .done }.count,
-            failed: all.filter { $0.status == .failed }.count)
+            sent: mine.filter { $0.status == .done }.count,
+            failed: mine.filter { $0.status == .failed }.count)
     }
 
     /// Takes a slot. Nil when all slots are taken.

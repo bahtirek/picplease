@@ -209,4 +209,27 @@ class UploadCoordinatorTest {
         assertEquals(UploadJob.Status.DONE, h.job()?.status)
         assertTrue(h.coordinator.settle("unknown"))
     }
+
+    /** Not in the test list: an owner report (a new session showed "2 sent" from an earlier one). */
+    @Test fun newSessionStartsAtZeroSent() = runTest {
+        val h = harness()
+        // Left behind by a session the app was stopped in before Done: two sent, one still uploading.
+        h.storedJob(UploadJob(id = "old1", sessionId = "s0", status = UploadJob.Status.DONE, createdAt = T0))
+        h.storedJob(UploadJob(id = "old2", sessionId = "s0", status = UploadJob.Status.DONE, createdAt = T0))
+        h.storedJob(
+            UploadJob(
+                id = "old3", sessionId = "s0", status = UploadJob.Status.UPLOADING, fileName = "old3.jpg",
+                ticket = UploadJob.Ticket("p0", "https://r2.test/p0", emptyMap(), T0.plusSeconds(600)),
+                urlsIssued = 1, createdAt = T0,
+            ),
+        )
+        h.coordinator.start("s1", SessionLimits.FALLBACK)
+        assertEquals(0, h.coordinator.counts.value.sent)
+        assertEquals(1, h.coordinator.counts.value.inFlight) // The earlier upload keeps going.
+        assertEquals(listOf("old3"), h.queue.jobs.map { it.id })
+
+        // When it finishes, it does not count for the new session either.
+        h.queue.update(h.queue.find("old3")!!.copy(status = UploadJob.Status.DONE, fileName = null))
+        assertEquals(0, h.coordinator.counts.value.sent)
+    }
 }

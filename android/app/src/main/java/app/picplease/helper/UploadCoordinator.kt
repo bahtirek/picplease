@@ -108,10 +108,20 @@ class UploadCoordinator(
     override val limit: Int get() = queue.limit
     override val counts: StateFlow<UploadCounts> get() = queue.counts
 
+    /**
+     * Also forgets what is over from other sessions (left behind when the app was stopped before Done), so a new
+     * session starts at "0 sent". Uploads of an earlier session still running keep going.
+     */
     override fun start(sessionId: String, limits: SessionLimits) {
         this.sessionId = sessionId
         queue.limit = limits.maxInFlight
         maxPhotoBytes = limits.maxPhotoBytes
+        for (job in queue.jobs) {
+            if (job.sessionId == sessionId || job.status.isInFlight) continue
+            deleteFile(job)
+            queue.delete(job.id)
+        }
+        queue.session = sessionId
     }
 
     override fun submit(photo: ByteArray): Boolean {

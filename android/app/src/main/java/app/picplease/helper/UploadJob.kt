@@ -117,6 +117,13 @@ class UploadQueue(
     var limit: Int,
     private val now: () -> Instant = Instant::now,
 ) {
+    /** The session on the camera: `sent` and `failed` count only its photos. In flight counts every session's. */
+    var session: String? = null
+        set(value) {
+            field = value
+            notifyChange()
+        }
+
     private val _counts = MutableStateFlow(compute())
 
     /** Current counts, updated on every change. */
@@ -166,11 +173,12 @@ class UploadQueue(
 
     private fun compute(): UploadCounts {
         val all = store.loadAll()
+        val mine = all.filter { session == null || it.sessionId == session }
         return UploadCounts(
             inFlight = all.count { it.status.isInFlight },
             awaitingUrl = all.count { it.awaitsUrl },
-            sent = all.count { it.status == UploadJob.Status.DONE },
-            failed = all.count { it.status == UploadJob.Status.FAILED },
+            sent = mine.count { it.status == UploadJob.Status.DONE },
+            failed = mine.count { it.status == UploadJob.Status.FAILED },
         )
     }
 }

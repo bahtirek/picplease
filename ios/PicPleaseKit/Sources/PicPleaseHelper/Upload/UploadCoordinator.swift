@@ -89,10 +89,17 @@ public final class UploadCoordinator: HelperUploads {
     public var counts: UploadCounts { queue.counts }
     public func observeCounts() -> AsyncStream<UploadCounts> { queue.observeCounts() }
 
+    /// Also forgets what is over from other sessions (left behind when the app was stopped before Done), so a
+    /// new session starts at "0 sent". Uploads of an earlier session still running keep going.
     public func start(sessionId: String, limits: SessionLimits) {
         self.sessionId = sessionId
         queue.limit = limits.maxInFlight
         maxPhotoBytes = limits.maxPhotoBytes
+        for job in queue.jobs where job.sessionId != sessionId && !job.status.isInFlight {
+            deleteFile(job)
+            queue.delete(job.id)
+        }
+        queue.session = sessionId
     }
 
     @discardableResult
