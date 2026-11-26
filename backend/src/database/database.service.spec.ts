@@ -65,6 +65,8 @@ describe('DatabaseService and migrations (real Postgres)', () => {
         '003_devices.sql',
         '004_indexes.sql',
         '005_photos_in_flight.sql',
+        '006_push_cooldown.sql',
+        '007_stopped.sql',
       ]);
     } finally {
       client.release();

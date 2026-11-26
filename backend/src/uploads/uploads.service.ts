@@ -6,7 +6,7 @@ import { type Photo, PhotosRepository } from '../database/photos.repository';
 import { R2_CLIENT, type R2Client } from '../database/r2.client';
 import { buildKey } from '../database/r2-key';
 import { EVENT_BUS, type EventBus } from '../eventbus';
-import { isTerminal, stateErrorCode } from '../sessions/session-state';
+import { isOverForHelper, stateErrorCode } from '../sessions/session-state';
 import { SessionsService } from '../sessions/sessions.service';
 import { MODERATION_HOOK, type ModerationHook } from './moderation.hook';
 import { checkObject } from './upload-limits';
@@ -100,8 +100,8 @@ export class UploadsService {
 
     const { state } = await this.sessions.getStatus(sessionId);
     if (!CONFIRM_STATES.includes(state)) {
-      // A late upload on an ended session is deleted, never promoted.
-      if (isTerminal(state)) await this.discard(photo, true);
+      // A late upload on an ended or stopped session is deleted, never promoted.
+      if (isOverForHelper(state)) await this.discard(photo, true);
       throw new AppError(stateErrorCode(state));
     }
 
@@ -118,7 +118,7 @@ export class UploadsService {
       case 'state': {
         // The session moved on between the checks above and the update.
         const now = await this.sessions.getStatus(sessionId);
-        if (isTerminal(now.state)) await this.discard(photo, true);
+        if (isOverForHelper(now.state)) await this.discard(photo, true);
         throw new AppError(stateErrorCode(now.state));
       }
     }
@@ -126,7 +126,8 @@ export class UploadsService {
 
   /**
    * Called by Jobs for a pending photo whose upload URL has expired; no helper token.
-   * Terminal session: deletes the object and the photo. Otherwise the same check as
+   * Stopped or terminal session: deletes the object and the photo, so an upload that lands
+   * after Stop is removed. Otherwise the same check as
    * confirm: promote if the object is fine, else discard (publishing photo.discarded).
    */
   async reconcileStale(photoId: string): Promise<ReconcileResult> {
@@ -139,7 +140,7 @@ export class UploadsService {
     } catch {
       return 'skipped'; // Session purged; its photos went with it.
     }
-    if (isTerminal(state)) {
+    if (isOverForHelper(state)) {
       await this.discard(photo, true);
       return 'deleted';
     }

@@ -223,6 +223,38 @@ describe('realtime (e2e)', () => {
     expect(requester.messages.map((m) => m.type)).toEqual(['snapshot', 'session.claimed']);
   });
 
+  it('stop ends the helper with 4410 while the requester keeps its socket and gets snapshots', async () => {
+    const s = await create();
+    const helperToken = await claim(s.sessionId, s.secret);
+    // A photo left to deliver keeps the session stopped (not closed) after the stop.
+    const photoId = await uploadPhoto(s.sessionId);
+    const requester = await join(s.requesterToken);
+    const helper = await join(helperToken);
+
+    const res = await call('POST', `/sessions/${s.sessionId}/stop`, s.requesterToken);
+    expect(res.statusCode).toBe(200);
+    expect(await helper.nth(2)).toEqual({
+      type: 'session.ended',
+      data: { sessionId: s.sessionId },
+    });
+    expect(await helper.closed).toBe(4410);
+
+    // The helper cannot come back; the requester's socket stays open.
+    const again = await connect();
+    again.ws.send(JSON.stringify({ type: 'auth', token: helperToken }));
+    expect(await again.closed).toBe(4410);
+    expect(requester.ws.readyState).toBe(WebSocket.OPEN);
+    expect(requester.messages.map((m) => m.type)).toEqual(['snapshot']);
+
+    // A requester reconnect gets a snapshot of the stopped session with its photo.
+    const back = await join(s.requesterToken);
+    expect(back.snapshot.data).toMatchObject({
+      role: 'requester',
+      session: { state: 'stopped' },
+      pendingPhotos: [expect.objectContaining({ photoId })],
+    });
+  });
+
   it('isRequesterOnline only while connected; disconnect clears presence', async () => {
     const s = await create();
     expect(presence.isRequesterOnline(s.sessionId)).toBe(false);

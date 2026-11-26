@@ -270,6 +270,87 @@ describe('DeliveryService', () => {
     expect(named('delivery.window-closed')[0]?.payload).toEqual({ sessionId: id, delivered: 0 });
   });
 
+  it('works after stop, with uploading 0', async () => {
+    const id = await claimed();
+    const photo = await uploaded(id);
+    await inFlight(id);
+    expect((await delivery.listPending(id)).uploading).toBe(1);
+    await sessions.stopSession(id);
+
+    const list = await delivery.listPending(id);
+    expect(list.state).toBe('stopped');
+    expect(list.photos.map((p) => p.photoId)).toEqual([photo.photoId]);
+    expect(list.uploading).toBe(0);
+  });
+
+  it('download and acknowledge work after stop', async () => {
+    const id = await claimed();
+    const a = await uploaded(id);
+    await uploaded(id);
+    await sessions.stopSession(id);
+
+    const url = await delivery.getDownloadUrl(id, a.photoId);
+    expect(url.url).toContain(a.key);
+    await expect(delivery.acknowledge(id, a.photoId)).resolves.toEqual({
+      photoId: a.photoId,
+      status: 'downloaded',
+    });
+    expect(r2.objects.has(a.key)).toBe(false);
+  });
+
+  it('stop with nothing left closes at once', async () => {
+    const id = await claimed();
+    const done = await uploaded(id);
+    await delivery.acknowledge(id, done.photoId);
+    await settle();
+    expect(await state(id)).toBe('claimed');
+
+    await sessions.stopSession(id);
+    expect(await until(async () => (await state(id)) === 'closed')).toBe(true);
+    expect(named('delivery.window-closed')).toEqual([
+      { name: 'delivery.window-closed', payload: { sessionId: id, delivered: 1 } },
+    ]);
+  });
+
+  it('stop with photos left closes after the last acknowledge, ignoring photos in flight', async () => {
+    const id = await claimed();
+    const a = await uploaded(id);
+    const b = await uploaded(id);
+    const flying = await inFlight(id);
+    await sessions.stopSession(id);
+    await settle();
+    expect(await state(id)).toBe('stopped');
+
+    await delivery.acknowledge(id, a.photoId);
+    await settle();
+    expect(await state(id)).toBe('stopped');
+
+    await delivery.acknowledge(id, b.photoId);
+    expect(await until(async () => (await state(id)) === 'closed')).toBe(true);
+    expect(named('delivery.window-closed')).toEqual([
+      { name: 'delivery.window-closed', payload: { sessionId: id, delivered: 2 } },
+    ]);
+
+    // The photo in flight lands late: the stale job deletes it, the window stays closed.
+    r2.put(flying.key, 2 * MB);
+    expect(await uploads.reconcileStale(flying.photoId)).toBe('deleted');
+    expect(r2.objects.has(flying.key)).toBe(false);
+    await settle();
+    expect(named('delivery.window-closed')).toHaveLength(1);
+  });
+
+  it('stop deletes nothing', async () => {
+    const id = await claimed();
+    const a = await uploaded(id);
+    const b = await uploaded(id);
+    await sessions.stopSession(id);
+    await settle();
+    expect(r2.objects.has(a.key)).toBe(true);
+    expect(r2.objects.has(b.key)).toBe(true);
+    expect(r2.deleted).toEqual([]);
+    expect((await photos.findById(a.photoId))?.objectDeletedAt).toBeNull();
+  });
+
   it('revoke deletes undelivered objects', async () => {
     const id = await claimed();
     const a = await uploaded(id);

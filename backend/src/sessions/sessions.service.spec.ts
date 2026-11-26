@@ -38,6 +38,7 @@ describe('SessionsService', () => {
       'session.created',
       'session.claimed',
       'session.finished',
+      'session.stopped',
       'session.revoked',
       'session.expired',
       'session.closed',
@@ -171,6 +172,47 @@ describe('SessionsService', () => {
     }
   });
 
+  it('stop works from claimed and finished, publishes stopped once, a repeat answers the status, refused from pending and gone states', async () => {
+    const claimedS = await claimed();
+    const finished = await claimed();
+    await service.finish(finished.sessionId);
+
+    for (const s of [claimedS, finished]) {
+      const status = await service.stopSession(s.sessionId);
+      expect(status.state).toBe('stopped');
+      expect(status.stoppedAt).not.toBeNull();
+      // A retried stop answers the same status with no second event.
+      expect(await service.stopSession(s.sessionId)).toEqual(status);
+    }
+    await flush();
+    expect(events.filter((e) => e.name === 'session.stopped')).toEqual([
+      { name: 'session.stopped', payload: { sessionId: claimedS.sessionId } },
+      { name: 'session.stopped', payload: { sessionId: finished.sessionId } },
+    ]);
+
+    // Stopped is over for the helper and cannot be revoked; a claim is ALREADY_CLAIMED.
+    await expectCode(service.finish(claimedS.sessionId), 'SESSION_GONE');
+    await expectCode(service.resume(claimedS.sessionId), 'SESSION_GONE');
+    await expectCode(service.revokeSession(claimedS.sessionId), 'SESSION_GONE');
+    await expectCode(service.claimSession(claimedS.sessionId, claimedS.secret), 'ALREADY_CLAIMED');
+
+    // Closed after a stop: a repeat still answers the status.
+    expect(await service.markClosed(claimedS.sessionId)).toBe(true);
+    expect((await service.stopSession(claimedS.sessionId)).state).toBe('closed');
+
+    const pending = await created();
+    await expectCode(service.stopSession(pending.sessionId), 'INVALID_REQUEST');
+    const revoked = await claimed();
+    await service.revokeSession(revoked.sessionId);
+    const expired = await created();
+    await service.expirePending(expired.sessionId);
+    for (const s of [revoked, expired]) {
+      await expectCode(service.stopSession(s.sessionId), 'SESSION_GONE');
+    }
+    await flush();
+    expect(events.filter((e) => e.name === 'session.stopped')).toHaveLength(2);
+  });
+
   it('finish only from claimed', async () => {
     const pending = await created();
     await expectCode(service.finish(pending.sessionId), 'INVALID_REQUEST');
@@ -203,17 +245,22 @@ describe('SessionsService', () => {
     ]);
   });
 
-  it('markClosed only from finished', async () => {
+  it('markClosed only from finished or stopped', async () => {
     const pending = await created();
     const s = await claimed();
     expect(await service.markClosed(pending.sessionId)).toBe(false);
     expect(await service.markClosed(s.sessionId)).toBe(false);
+
+    const stopped = await claimed();
+    await service.stopSession(stopped.sessionId);
+    expect(await service.markClosed(stopped.sessionId)).toBe(true);
+    expect((await repo.findById(stopped.sessionId))?.state).toBe('closed');
 
     await service.finish(s.sessionId);
     expect(await service.markClosed(s.sessionId)).toBe(true);
     expect(await service.markClosed(s.sessionId)).toBe(false);
     expect((await repo.findById(s.sessionId))?.state).toBe('closed');
     await flush();
-    expect(events.filter((e) => e.name === 'session.closed')).toHaveLength(1);
+    expect(events.filter((e) => e.name === 'session.closed')).toHaveLength(2);
   });
 });

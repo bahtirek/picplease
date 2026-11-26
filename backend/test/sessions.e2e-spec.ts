@@ -119,6 +119,34 @@ describe('sessions API (e2e)', () => {
     expect((await call('GET', `/sessions/${s.sessionId}`, helper)).statusCode).toBe(401);
   });
 
+  it('stop takes the requester token, repeats with 200 and locks the helper out', async () => {
+    const pending = await create();
+    const early = await call('POST', `/sessions/${pending.sessionId}/stop`, pending.requesterToken);
+    expect(early.statusCode).toBe(400);
+    expect(early.json()).toMatchObject({ code: 'INVALID_REQUEST' });
+
+    const s = await create();
+    const helper = await claim(s.sessionId, s.secret);
+    expect((await call('POST', `/sessions/${s.sessionId}/stop`, helper)).statusCode).toBe(401);
+
+    const res = await call('POST', `/sessions/${s.sessionId}/stop`, s.requesterToken);
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toMatchObject({ sessionId: s.sessionId, state: 'stopped' });
+    expect(res.json<{ stoppedAt: string | null }>().stoppedAt).not.toBeNull();
+
+    // A retried stop answers the status (the window may have closed meanwhile).
+    const twice = await call('POST', `/sessions/${s.sessionId}/stop`, s.requesterToken);
+    expect(twice.statusCode).toBe(200);
+    expect(['stopped', 'closed']).toContain(twice.json<{ state: string }>().state);
+
+    // The helper token no longer works: no new uploads, no finish.
+    const upload = await call('POST', `/sessions/${s.sessionId}/photos`, helper, {
+      contentType: 'image/jpeg',
+    });
+    expect(upload.statusCode).toBe(401);
+    expect((await call('POST', `/sessions/${s.sessionId}/finish`, helper)).statusCode).toBe(401);
+  });
+
   it('refuses bad input and wrong secrets without leaking', async () => {
     const s = await create();
     const wrong = await call('POST', `/sessions/${s.sessionId}/claim`, undefined, {

@@ -3,7 +3,15 @@ import { IsInt, IsOptional, IsString, Max, MaxLength, Min, MinLength } from 'cla
 import type { SessionState } from '../database/sessions.repository';
 import { MAX_GRACE_SECONDS } from './sessions.constants';
 
-const STATES: SessionState[] = ['pending', 'claimed', 'finished', 'revoked', 'expired', 'closed'];
+const STATES: SessionState[] = [
+  'pending',
+  'claimed',
+  'finished',
+  'stopped',
+  'revoked',
+  'expired',
+  'closed',
+];
 
 export class LimitsDto {
   @ApiProperty({ example: 5 }) maxInFlight!: number;
@@ -64,4 +72,5 @@ export class SessionStatusResponse {
   @ApiProperty({ format: 'date-time', nullable: true, type: String }) finishedAt!: string | null;
   @ApiProperty({ format: 'date-time', nullable: true, type: String }) closedAt!: string | null;
   @ApiProperty({ format: 'date-time', nullable: true, type: String }) revokedAt!: string | null;
+  @ApiProperty({ format: 'date-time', nullable: true, type: String }) stoppedAt!: string | null;
 }

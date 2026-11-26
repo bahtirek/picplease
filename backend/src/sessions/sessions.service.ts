@@ -46,11 +46,13 @@ export interface SessionStatus {
   finishedAt: string | null;
   closedAt: string | null;
   revokedAt: string | null;
+  stoppedAt: string | null;
 }
 
 /** Which event each state move publishes. */
 const MOVE_EVENT: Record<TransitionTarget, EventName> = {
   finished: 'session.finished',
+  stopped: 'session.stopped',
   closed: 'session.closed',
   revoked: 'session.revoked',
   expired: 'session.expired',
@@ -104,7 +106,8 @@ export class SessionsService {
   /**
    * One conditional UPDATE (pending, not expired, secret matches), so exactly one claim
    * wins. On failure: wrong secret or unknown id is NOT_FOUND (identical on purpose);
-   * claimed or finished is ALREADY_CLAIMED; expired, revoked or closed is SESSION_GONE.
+   * claimed, finished or stopped is ALREADY_CLAIMED; expired, revoked or closed is
+   * SESSION_GONE.
    */
   async claimSession(id: string, secret: string): Promise<ClaimedSession> {
     if (!UUID.test(id)) throw new AppError('NOT_FOUND');
@@ -132,7 +135,11 @@ export class SessionsService {
     const session = await this.sessions.findById(sessionId);
     const secretOk = this.tokens.verify(secret, session?.secretHash);
     if (!session || !secretOk) throw new AppError('NOT_FOUND');
-    if (session.state === 'claimed' || session.state === 'finished') {
+    if (
+      session.state === 'claimed' ||
+      session.state === 'finished' ||
+      session.state === 'stopped'
+    ) {
       throw new AppError('ALREADY_CLAIMED');
     }
     // Pending past its expiry time, or expired, revoked, closed.
@@ -145,7 +152,22 @@ export class SessionsService {
     return toStatus(session);
   }
 
-  /** Requester stop: pending, claimed or finished to revoked. */
+  /**
+   * Requester stop: claimed or finished to stopped. The helper can send no more; photos
+   * already uploaded are still delivered and nothing is deleted. A repeat (already stopped,
+   * or closed since) answers the status with no event, so a retried stop is not an error.
+   */
+  async stopSession(id: string): Promise<SessionStatus> {
+    const moved = await this.move(id, 'stopped');
+    if (moved) return toStatus(moved);
+    const current = await this.loadOrThrow(id);
+    if (current.state === 'stopped' || current.state === 'closed') return toStatus(current);
+    assertTransition(current.state, 'stopped');
+    // The state changed back between the two reads; cannot happen with these moves.
+    throw new AppError('INVALID_REQUEST');
+  }
+
+  /** Requester cancel: pending, claimed or finished to revoked. Deletes undelivered photos. */
   async revokeSession(id: string): Promise<SessionStatus> {
     return toStatus(await this.moveOrThrow(id, 'revoked'));
   }
@@ -187,7 +209,7 @@ export class SessionsService {
     return (await this.move(id, 'expired')) !== null;
   }
 
-  /** finished -> closed. Called by Delivery when the window closes. */
+  /** finished or stopped -> closed. Called by Delivery when the window closes. */
   async markClosed(id: string): Promise<boolean> {
     return (await this.move(id, 'closed')) !== null;
   }
@@ -236,5 +258,6 @@ function toStatus(s: Session): SessionStatus {
     finishedAt: iso(s.finishedAt),
     closedAt: iso(s.closedAt),
     revokedAt: iso(s.revokedAt),
+    stoppedAt: iso(s.stoppedAt),
   };
 }

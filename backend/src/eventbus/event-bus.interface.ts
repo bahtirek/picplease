@@ -7,6 +7,7 @@ export const EVENT_NAMES = [
   'session.finish-requested',
   'session.resumed',
   'session.finished',
+  'session.stopped',
   'session.revoked',
   'session.expired',
   'session.closed',

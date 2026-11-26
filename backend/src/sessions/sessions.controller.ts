@@ -63,6 +63,15 @@ export class SessionsController {
     return this.sessions.getStatus(auth.sessionId);
   }
 
+  @Post(':id/stop')
+  @UseGuards(RequesterGuard)
+  @HttpCode(200)
+  @ApiBearerAuth()
+  @ApiOkResponse({ type: SessionStatusResponse })
+  stop(@Auth() auth: AuthContext): Promise<SessionStatus> {
+    return this.sessions.stopSession(auth.sessionId);
+  }
+
   @Post(':id/revoke')
   @UseGuards(RequesterGuard)
   @HttpCode(200)

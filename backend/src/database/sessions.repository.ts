@@ -1,10 +1,11 @@
 import { Injectable } from '@nestjs/common';
 import { DatabaseService, type Queryable } from './database.service';
 
-export type SessionState = 'pending' | 'claimed' | 'finished' | 'revoked' | 'expired' | 'closed';
+export type SessionState =
+  'pending' | 'claimed' | 'finished' | 'stopped' | 'revoked' | 'expired' | 'closed';
 
 /** States reachable through transition(). Claiming has its own method because it sets the helper token. */
-export type TransitionTarget = 'finished' | 'closed' | 'revoked' | 'expired';
+export type TransitionTarget = 'finished' | 'stopped' | 'closed' | 'revoked' | 'expired';
 
 export interface Session {
   id: string;
@@ -18,6 +19,7 @@ export interface Session {
   finishedAt: Date | null;
   closedAt: Date | null;
   revokedAt: Date | null;
+  stoppedAt: Date | null;
   lastActivityAt: Date;
   /** Pending photos (reserved, not yet confirmed or discarded). Kept by PhotosRepository. */
   photosInFlight: number;
@@ -35,6 +37,7 @@ interface SessionRow {
   finished_at: Date | null;
   closed_at: Date | null;
   revoked_at: Date | null;
+  stopped_at: Date | null;
   last_activity_at: Date;
   photos_in_flight: number;
 }
@@ -44,6 +47,7 @@ export const DEFAULT_SESSION_TTL_SECONDS = 5 * 60;
 // The SET clause for each target is fixed here and never built from input.
 const TRANSITION_SET: Record<TransitionTarget, string> = {
   finished: "state = 'finished', finished_at = now()",
+  stopped: "state = 'stopped', stopped_at = now()",
   closed: "state = 'closed', closed_at = now()",
   revoked: "state = 'revoked', revoked_at = now()",
   expired: "state = 'expired'",
@@ -62,6 +66,7 @@ function toSession(row: SessionRow): Session {
     finishedAt: row.finished_at,
     closedAt: row.closed_at,
     revokedAt: row.revoked_at,
+    stoppedAt: row.stopped_at,
     lastActivityAt: row.last_activity_at,
     photosInFlight: row.photos_in_flight,
   };

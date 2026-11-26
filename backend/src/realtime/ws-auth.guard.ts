@@ -13,7 +13,7 @@ const GONE_STATES: ReadonlySet<SessionState> = new Set(['expired', 'revoked', 'c
 /**
  * Checks the first WebSocket message, `{ "type": "auth", "token": "..." }`. A malformed
  * message or a token that matches no session is 4401; a valid token for a session that is
- * over is 4410.
+ * over (for the helper, also stopped) is 4410.
  */
 @Injectable()
 export class WsAuthGuard {
@@ -24,6 +24,10 @@ export class WsAuthGuard {
     const found = token === null ? null : await this.identifier.identify(token);
     if (found === null) return { ok: false, closeCode: WS_CLOSE.UNAUTHORIZED };
     if (GONE_STATES.has(found.state)) return { ok: false, closeCode: WS_CLOSE.SESSION_GONE };
+    // Stopped is over for the helper only; the requester still receives its photos.
+    if (found.state === 'stopped' && found.role === 'helper') {
+      return { ok: false, closeCode: WS_CLOSE.SESSION_GONE };
+    }
     return { ok: true, auth: { sessionId: found.sessionId, role: found.role } };
   }
 }

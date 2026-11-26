@@ -193,6 +193,33 @@ describe('UploadsService', () => {
     expect(photoEvents('photo.uploaded')).toEqual([]);
   });
 
+  it('refuses issue and confirm after stop', async () => {
+    const id = await claimed();
+    const { photoId, key } = await uploaded(id);
+    await sessions.stopSession(id);
+
+    await expectCode(uploads.issueUploadUrl(id, 'image/jpeg'), 'SESSION_GONE');
+    await expectCode(uploads.confirmUpload(id, photoId), 'SESSION_GONE');
+    expect(r2.objects.has(key)).toBe(false);
+    expect(await photos.findById(photoId)).toBeNull();
+    await flush();
+    expect(photoEvents('photo.uploaded')).toEqual([]);
+  });
+
+  it('deletes a late upload after stop instead of promoting it', async () => {
+    const id = await claimed();
+    const { photoId, key } = await uploaded(id);
+    await sessions.stopSession(id);
+
+    await expect(uploads.reconcileStale(photoId)).resolves.toBe('deleted');
+    expect(r2.objects.has(key)).toBe(false);
+    expect(await photos.findById(photoId)).toBeNull();
+    expect((await sessionsRepo.findById(id))?.photosInFlight).toBe(0);
+    await flush();
+    expect(photoEvents('photo.uploaded')).toEqual([]);
+    expect(photoEvents('photo.discarded')).toHaveLength(1);
+  });
+
   it("refuses another session's photo", async () => {
     const a = await claimed();
     const b = await claimed();

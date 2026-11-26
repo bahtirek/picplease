@@ -109,6 +109,32 @@
         ]
       }
     },
+    "/sessions/{id}/stop": {
+      "post": {
+        "operationId": "SessionsController_stop",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionStatusResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "sessions"
+        ]
+      }
+    },
     "/sessions/{id}/revoke": {
       "post": {
         "operationId": "SessionsController_revoke",
@@ -550,6 +576,7 @@
               "pending",
               "claimed",
               "finished",
+              "stopped",
               "revoked",
               "expired",
               "closed"
@@ -582,6 +609,11 @@
             "type": "string",
             "format": "date-time",
             "nullable": true
+          },
+          "stoppedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
           }
         },
         "required": [
@@ -592,7 +624,8 @@
           "claimedAt",
           "finishedAt",
           "closedAt",
-          "revokedAt"
+          "revokedAt",
+          "stoppedAt"
         ]
       },
       "IssueUploadBody": {

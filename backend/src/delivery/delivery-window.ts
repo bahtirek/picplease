@@ -11,10 +11,13 @@ export function loadWindowState(
 }
 
 /**
- * The window closes when the helper has finished, nothing is in flight and every uploaded
- * photo has been downloaded. Once true it stays true: a finished session gets no new
- * upload slots, so nothing can be added after the check.
+ * The window closes when every uploaded photo has been downloaded and the helper can add
+ * no more: finished with nothing in flight, or stopped (photos in flight when stopped never
+ * arrive, so they do not count). Once true it stays true: neither state gets new upload
+ * slots, and a stopped session promotes nothing.
  */
 export function isClosable(state: WindowState): boolean {
-  return state.state === 'finished' && state.inFlight === 0 && state.left === 0;
+  if (state.left !== 0) return false;
+  if (state.state === 'stopped') return true;
+  return state.state === 'finished' && state.inFlight === 0;
 }

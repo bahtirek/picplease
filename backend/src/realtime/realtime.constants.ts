@@ -5,7 +5,7 @@ export const WS_PATH = '/ws';
 export const WS_CLOSE = {
   /** No valid auth message within the time limit, or a bad token. */
   UNAUTHORIZED: 4401,
-  /** The session is expired, revoked or closed. */
+  /** The session is expired, revoked or closed (or stopped, for the helper). */
   SESSION_GONE: 4410,
 } as const;
 

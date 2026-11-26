@@ -16,6 +16,7 @@ export class DeliveryListener implements OnModuleInit, OnModuleDestroy {
     this.unsubscribers = [
       this.bus.subscribe('photo.acknowledged', (p) => this.onAcknowledged(p)),
       this.bus.subscribe('session.finished', (p) => this.onFinished(p)),
+      this.bus.subscribe('session.stopped', (p) => this.onStopped(p)),
       this.bus.subscribe('photo.discarded', (p) => this.onDiscarded(p)),
       this.bus.subscribe('session.revoked', (p) => this.onRevoked(p)),
     ];
@@ -31,6 +32,11 @@ export class DeliveryListener implements OnModuleInit, OnModuleDestroy {
   }
 
   async onFinished(payload: EventPayload): Promise<void> {
+    await this.evaluate(payload);
+  }
+
+  /** A stop with nothing left closes the window at once; Stop itself deletes nothing. */
+  async onStopped(payload: EventPayload): Promise<void> {
     await this.evaluate(payload);
   }
 

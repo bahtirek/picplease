@@ -53,13 +53,14 @@ export class DeliveryService {
     @Inject(EVENT_BUS) private readonly bus: EventBus,
   ) {}
 
-  /** Uploaded photos not yet saved, oldest first. Refused once the session has ended. */
+  /** Uploaded photos not yet saved, oldest first. Works after a stop; refused once ended. */
   async listPending(sessionId: string): Promise<PendingList> {
     const { state } = await this.sessions.getStatus(sessionId);
     if (isTerminal(state)) throw new AppError(stateErrorCode(state));
+    // After a stop nothing in flight can arrive, so nothing counts as uploading.
     const [photos, uploading] = await Promise.all([
       this.photos.listPending(sessionId),
-      this.photos.countUploading(sessionId),
+      state === 'stopped' ? 0 : this.photos.countUploading(sessionId),
     ]);
     return { state, photos: photos.map(toItem), uploading };
   }
@@ -107,7 +108,7 @@ export class DeliveryService {
   }
 
   /**
-   * Closes the delivery window if it is closable: finished -> closed, then
+   * Closes the delivery window if it is closable: finished or stopped -> closed, then
    * delivery.window-closed with the delivered count. Returns whether it closed now.
    */
   async evaluateWindow(sessionId: string): Promise<boolean> {

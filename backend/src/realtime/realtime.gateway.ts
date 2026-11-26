@@ -116,6 +116,19 @@ export class RealtimeGateway
     }
   }
 
+  /**
+   * Closes every socket of the session with the given role, after anything already sent
+   * to it. A socket still building its snapshot is closed too; it will not send one.
+   */
+  closeSession(sessionId: string, role: SessionRole, code: number): void {
+    const room = this.rooms.get(sessionId);
+    if (!room) return;
+    for (const client of [...room]) {
+      const state = this.clients.get(client);
+      if (state?.auth?.role === role && this.isOpen(client)) client.close(code);
+    }
+  }
+
   private async authenticate(client: WebSocket, state: ClientState, data: RawData): Promise<void> {
     if (state.authTimer) clearTimeout(state.authTimer);
     state.authTimer = null;

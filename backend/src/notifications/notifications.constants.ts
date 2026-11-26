@@ -7,7 +7,12 @@ export const PUSH_COOLDOWN_SECONDS = 30;
 export const PUSH_SESSION_STATES: readonly SessionState[] = ['claimed', 'finished'];
 
 /** A device can be registered until the session ends. */
-export const DEVICE_SESSION_STATES: readonly SessionState[] = ['pending', 'claimed', 'finished'];
+export const DEVICE_SESSION_STATES: readonly SessionState[] = [
+  'pending',
+  'claimed',
+  'finished',
+  'stopped',
+];
 
 export const DEVICE_PLATFORMS = ['ios', 'android'] as const;
 
