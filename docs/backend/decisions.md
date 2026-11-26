@@ -5,6 +5,7 @@
 | Helper finish | Explicit `finish` call, plus a 30 second grace when the app goes to the background, plus automatic finish after 2 idle minutes |
 | Requester identity | Device-held `requester_token` issued at session creation. No accounts. |
 | Tokens | Opaque random, stored hashed (SHA-256). Format `sessionId.random`. "Device-bound" means possession-based. |
+| Requester stop | Owner decision 2026-11-26: Stop moves the session to `stopped`. No new uploads; uploads in progress are dropped (their confirm is refused, the stale-upload job deletes any object that lands). Photos already uploaded stay and are delivered. Nothing is deleted by Stop. |
 | After revoke | Photos already downloaded stay on the phone. Photos not yet downloaded are deleted from R2 immediately. Late uploads arriving after a revoke are deleted by the stale-upload job. |
 | Confirm upload | The client calls confirm after its PUT. The server verifies the object with a head request. R2 event notifications are a later hardening. |
 | Upload URL timing | Requested at the shutter, in parallel with compression, signed for the 5 MB maximum. The head check enforces the real size. |

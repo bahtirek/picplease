@@ -8,7 +8,8 @@ API, errors and WebSocket messages are defined in docs/backend/api-contract.md a
 |---|---|---|
 | `createSession()` | `POST /sessions` | link, QR PNG, requester token, limits |
 | `getStatus(id)` | `GET /sessions/:id` | either role |
-| `revokeSession(id)` | `POST /sessions/:id/revoke` | |
+| `stopSession(id)` | `POST /sessions/:id/stop` | requester Stop; safe to repeat |
+| `revokeSession(id)` | `POST /sessions/:id/revoke` | QR screen Cancel only |
 | `listPending(id)` | `GET /sessions/:id/photos` | photos plus session state |
 | `getDownloadUrl(photoId)` | `GET /photos/:id/download` | |
 | `acknowledge(photoId)` | `POST /photos/:id/ack` | safe to repeat; treat `SESSION_GONE` as success |

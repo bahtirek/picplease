@@ -12,7 +12,7 @@ Aligned with the mobile helper flow in W5 (owner decision 2026-11-19). Mobile na
 | thanks [done] | Everything sent and the session finished | "Thanks for helping!" and Get the app |
 | codeProblem [codeProblem] | Bad link or claim failed | ALREADY_CLAIMED: "This code was already used"; wrong, unknown or gone: "This code isn't valid anymore"; no answer or server error: the offline text |
 | noCamera [cameraDenied] | Camera refused, missing or unusable | Denied: how to turn it on; unavailable: try another browser; Get the app |
-| ended [Session ended modal] | Revoked, expired or closed (SESSION_GONE, UNAUTHORIZED, WebSocket 4410) | "Session ended. Thanks for your help!" and Get the app |
+| ended [Session ended modal] | Stopped by the traveler, revoked, expired or closed (SESSION_GONE, UNAUTHORIZED, WebSocket 4410) | "Session ended. Thanks for your help!" and Get the app |
 
 Wording for each is in docs/mobile/ui-wording.md (web rows). Finish (mobile way A): stop the camera, wait until every photo is sent (sending), then `finish` with no grace, then thanks. The web waits for the uploads rather than only for their URLs, because the page must stay open anyway. A failed finish call still ends on thanks (the server finishes an idle session after 2 minutes). The tab's stored token is removed on thanks and ended.
 

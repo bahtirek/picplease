@@ -17,8 +17,8 @@ A traveler asks a stranger nearby to take their photo with the stranger's own ph
 2. The pairing window is 5 minutes. After that an unclaimed session expires.
 3. A claimed session allows at most 5 photos in flight at once.
 4. Upload URLs are scoped to one object, short-lived, write-only and size-limited.
-5. The requester can stop (revoke) at any time. The helper is told the session ended.
-6. Delivery is event-driven. The delivery window closes when the helper has finished, nothing is in flight, and every uploaded photo has been downloaded.
+5. The requester can stop at any time (owner decision 2026-11-26). Stop ends the helper's part: no new uploads, and uploads still in progress are dropped. Photos already uploaded stay in the bucket and are still delivered. The helper is told the session ended. Cancelling the QR screen before anyone scanned revokes the session.
+6. Delivery is event-driven. The delivery window closes when every uploaded photo has been downloaded and the helper can send no more: the helper has finished and nothing is in flight, or the requester stopped.
 7. Safety net: everything (photos, session rows) is deleted 48 hours after creation.
 8. No photo bytes ever pass through the API.
 

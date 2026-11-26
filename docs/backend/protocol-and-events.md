@@ -6,7 +6,7 @@ Endpoint `wss://api.picplease.app/ws`. The first client message is `{ "type": "a
 
 After auth the server joins the socket to its session and sends `snapshot` first: the session state, plus for the requester the pending photos.
 
-Implementation notes (slice 6): `snapshot` data is `{ role, session, pendingPhotos }`, where `session` is the same object as `GET /sessions/:id` and `pendingPhotos` is present for the requester only. A valid token for an expired, revoked or closed session closes with 4410; any other auth failure (bad JSON, wrong type, bad token) closes with 4401. A browser upgrade from an origin other than `WEB_ORIGIN` is refused with HTTP 403; no Origin header (native apps) is allowed. The server pings every 30 seconds and drops a client that missed the previous pong. Session-event messages carry `{ sessionId }`. Clients send nothing after auth; anything later is ignored.
+Implementation notes (slice 6): `snapshot` data is `{ role, session, pendingPhotos }`, where `session` is the same object as `GET /sessions/:id` and `pendingPhotos` is present for the requester only. A valid token for an expired, revoked or closed session closes with 4410, and so does a helper token for a stopped session (a requester in `stopped` gets the normal snapshot); any other auth failure (bad JSON, wrong type, bad token) closes with 4401. A browser upgrade from an origin other than `WEB_ORIGIN` is refused with HTTP 403; no Origin header (native apps) is allowed. The server pings every 30 seconds and drops a client that missed the previous pong. Session-event messages carry `{ sessionId }`. Clients send nothing after auth; anything later is ignored.
 
 | Message | To | When |
 |---|---|---|
@@ -15,7 +15,7 @@ Implementation notes (slice 6): `snapshot` data is `{ role, session, pendingPhot
 | `photo.ready` | requester | a photo was uploaded and confirmed |
 | `session.expired` | requester | nobody scanned in time |
 | `window.closed` | requester | delivery window closed, with the delivered count |
-| `session.ended` | helper | requester revoked |
+| `session.ended` | helper | requester stopped or revoked |
 | `session.finished` | helper | finished by the idle rule or grace timer |
 
 Implementation notes (slice 7c): a message's data is the internal event's payload. `photo.ready` is `{ sessionId, photoId }`; `window.closed` is `{ sessionId, delivered }`. Each `pendingPhotos` item in the snapshot is `{ photoId, sizeBytes, uploadedAt }`, the same as `GET /sessions/:id/photos`.
@@ -33,6 +33,7 @@ Payloads carry IDs only (Postgres notifications are limited to about 8 KB). Publ
 | `session.finish-requested` | Jobs: start the grace timer |
 | `session.resumed` | Jobs: cancel the grace timer |
 | `session.finished` | Delivery: re-check window, Realtime (to helper) |
+| `session.stopped` | Realtime (to helper, then close its socket with 4410), Delivery: re-check window |
 | `session.revoked` | Realtime (to helper), Delivery: delete undelivered photos |
 | `session.expired` | Realtime (to requester) |
 | `session.closed` | none (final) |

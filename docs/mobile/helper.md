@@ -25,7 +25,7 @@
 7. Confirm (`confirmUpload`, safe to repeat).
 8. Clean up: delete the file, free the slot.
 
-Job statuses: `queued`, `uploading`, `uploaded`, `done`, `failed`, `discarded`. A limit-reached answer keeps the job queued. An expired or rejected URL gets a new one, up to 3 times, then the job is `failed`. `SESSION_GONE` discards all jobs and shows the Session ended modal. `SESSION_FINISHED` moves to Wrap-up. `recover()` runs after a relaunch: it confirms jobs that finished uploading and re-issues URLs for queued ones.
+Job statuses: `queued`, `uploading`, `uploaded`, `done`, `failed`, `discarded`. A limit-reached answer keeps the job queued. An expired or rejected URL gets a new one, up to 3 times, then the job is `failed`. `SESSION_GONE` (or `UNAUTHORIZED`, which is what a Stop by the traveler looks like to the helper) discards all jobs and shows the Session ended modal. `SESSION_FINISHED` moves to Wrap-up. `recover()` runs after a relaunch: it confirms jobs that finished uploading and re-issues URLs for queued ones.
 
 **UploadCoordinator**: `start`, `pump`, `issueAndHandOff`, `onUploadFinished`, `confirm`, `recover`, `handleSessionEnded`, `stop` (in-flight uploads keep running). **UploadQueue**: `enqueue`, `nextQueued`, `inFlightCount` (counted locally), `hasFreeSlot`, `observeCounts`, `awaitingUrlCount`, `discardAll`. **UploadJobStore**: `insert`, `update`, `find`, `findByStatus`, `delete`, `loadAll`.
 

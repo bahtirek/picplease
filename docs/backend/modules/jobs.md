@@ -9,7 +9,7 @@ Files: `scheduler.service.ts`, `expire-pairing.job.ts`, `inactivity.job.ts`, `st
 | Expire pairing | On `session.created`, schedule a 5 minute timer. On `session.claimed`, cancel. On fire, `Sessions.expirePending` (does nothing if claimed). |
 | Grace finish | On `session.finish-requested`, start a timer (30 seconds max). On `session.resumed`, cancel. On fire, `Sessions.markFinished`. |
 | Idle finish | Every minute, finish claimed sessions whose `last_activity_at` is 2 minutes old or more. The finish lands 2 to 3 minutes after the last activity. |
-| Stale uploads | Every minute, `Uploads.reconcileStale` for pending photos whose URL has expired. |
+| Stale uploads | Every minute, `Uploads.reconcileStale` for pending photos whose URL has expired. This also removes uploads dropped by a Stop. |
 | Hard delete | Delete R2 objects for photos downloaded or older than 48 hours, then delete session rows older than 48 hours (cascades). |
 
 Owner decisions (slice 8a):

@@ -73,3 +73,8 @@ Done when: the 6 Notifications tests pass. Needs the lifetime-cap and reminder d
 ## Slice 9: deployment
 Build: a deploy script or documented steps (build, copy, run migrations, restart the systemd service). The owner runs the final deploy, not the agent.
 Done when: the live /health shows the new build.
+
+## Slice 10: requester stop
+Owner decision 2026-11-26. Read: docs/backend/state-and-data.md, docs/backend/api-contract.md (stop), docs/backend/modules/sessions.md, delivery.md, uploads.md.
+Build: migration 007 (`stopped` state, `stopped_at`), `POST /sessions/:id/stop`, `session.stopped` (Realtime tells the helper and closes its socket; Delivery re-checks the window), the window rule for stopped, list, download and ack in stopped, `reconcileStale` deleting late uploads after a stop.
+Done when: the new Sessions, Uploads, Delivery and Realtime tests in docs/backend/tests.md pass, and the owner deploys before the app slices are checked against production.

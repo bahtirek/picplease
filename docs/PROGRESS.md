@@ -49,14 +49,19 @@ Update this file at the end of every slice. A new session starts by reading it.
 See docs/open-items.md.
 
 ## Next
-Owner: before TestFlight or the App Store, set `APNS_ENVIRONMENT=production` in /etc/picplease/api.env and restart the API (it is `sandbox` for Xcode builds).
-Owner: check milestone 5 end to end on the simulator: run the backend locally (`npm run start:dev` on the dev database), tap "Ask someone nearby", send photos with a scripted helper (the claim secret is the part after `#` in the QR link), confirm they land in Photos, kill the app mid-session and relaunch (no duplicates). Push needs a real device plus APNs credentials.
-Owner: check milestone 6 on two real iPhones (the simulator has no camera): Help someone, scan, shoot while online, switch away mid-upload (uploads go on), come back within 30 s (keeps shooting) and after (Wrap-up), swipe the app away with uploads queued and reopen (recover). Also review the choices listed in the 2026-11-20 helper entry.
-Owner: last milestone 7 check: while helping or asking, scan another session's code with the Camera app; PicPlease shows "You're already in a session. Finish it first, then scan the new session code." and the current session goes on. Also review the choices in the 2026-11-21 shell entry.
-Owner: before Google Play, create the release key (or use Play App Signing) and put its fingerprint in web/public/.well-known/assetlinks.json in place of the debug one, then deploy the web page.
-Owner: for Android push, create the Firebase project (Android app `app.picplease`), put its google-services.json in android/app/ and the service account JSON on the server (FCM_SERVICE_ACCOUNT_FILE). Without them Android runs with push off.
-Owner: check Android milestone 8a on the emulator or a phone: `docker start picplease-pg`, `npm run start:dev` in backend/, `adb reverse tcp:3000 tcp:3000`, `./gradlew :app:installDebug` in android/, tap "Ask someone nearby", send photos with a scripted helper (secret after `#` in the QR link), confirm they land in Pictures/PicPlease, force-stop mid-session and relaunch (no duplicates).
-Owner: the real-device check in docs/web/deploy.md (steps 2 to 13 on an iPhone with Safari and an Android phone with Chrome); record devices, versions and results here.
+Build: requester Stop no longer deletes photos (owner decision 2026-11-26, found on a slow network: the helper finished, the traveler stopped before downloads arrived, and Stop deleted the photos). Backend slice 10 in docs/backend/slices.md, then mobile milestone 9 (iOS, then Android) in docs/mobile/milestones.md. Helper apps and the web page need no change.
+
+Checks (owner):
+- iOS requester (milestone 5): during a session with photos, force-quit and relaunch; the camera roll has no duplicates. Cancel and the Nobody scanned screen.
+- iOS helper (milestone 6), on a real iPhone: switch away mid-upload (uploads go on), come back within 30 s (keeps shooting) and after (Wrap-up), swipe the app away with uploads queued and reopen (recover). Review the choices in the 2026-11-20 helper entry.
+- iOS shell (milestone 7): while helping or asking, scan another session's code with the Camera app; PicPlease shows "You're already in a session. Finish it first, then scan the new session code." and the current session goes on. Review the choices in the 2026-11-21 shell entry.
+- Android requester (8a): the Stop sheet; no duplicates in Pictures/PicPlease after a force stop. Review the choices in the 2026-11-22 Android helper (8b) entry.
+- Web page: the real-device check in docs/web/deploy.md (steps 2 to 13 on an iPhone with Safari and an Android phone with Chrome); record devices, versions and results here.
+
+Before release (owner):
+- TestFlight or the App Store: set `APNS_ENVIRONMENT=production` in /etc/picplease/api.env and restart the API (it is `sandbox` for Xcode builds).
+- Google Play: create the release key (or use Play App Signing) and put its fingerprint in web/public/.well-known/assetlinks.json in place of the debug one, then deploy the web page.
+- Content moderation, privacy policy, store listings and an abuse-report path (docs/open-items.md).
 
 Moved tests (owner decision, slice 2): the Data layer test "sixth concurrent reservation refused" belongs to slice 7b (photos repository, `reserveIfUnderLimit`); the four R2 Data layer tests belong to slice 7a.
 
