@@ -20,7 +20,7 @@ function deferred<T>() {
   return { promise, resolve };
 }
 
-function setup() {
+function setup(getUserMedia?: MediaDevicesLike['getUserMedia']) {
   const store = createStore();
   store.set({ screen: 'cameraAccess', session: SESSION });
   const items = new Map<string, string>();
@@ -34,7 +34,9 @@ function setup() {
 
   const track = { stop: vi.fn() };
   const stream = { getTracks: () => [track] } as unknown as MediaStream;
-  const devices: MediaDevicesLike = { getUserMedia: () => Promise.resolve(stream) };
+  const devices: MediaDevicesLike = {
+    getUserMedia: getUserMedia ?? (() => Promise.resolve(stream)),
+  };
   const video: VideoLike = {
     srcObject: null,
     muted: false,
@@ -79,10 +81,66 @@ function setup() {
     createCanvas: () => canvas,
     uploader: { fetch: put, encode: () => Promise.resolve(JPEG), sleep: () => Promise.resolve() },
   });
-  return { flow, store, api, put, tokens, track };
+  return { flow, store, api, put, tokens, track, stream };
 }
 
 describe('flow', () => {
+  describe('intro Start camera', () => {
+    it('calls getUserMedia inside the tap, then goes to shooting', async () => {
+      const getUserMedia = vi.fn<MediaDevicesLike['getUserMedia']>();
+      const { flow, store, stream } = setup(getUserMedia);
+      getUserMedia.mockResolvedValue(stream);
+      store.set({ screen: 'intro' });
+
+      const starting = flow.startCamera();
+      // Synchronously, before any await: still within the user gesture.
+      expect(getUserMedia).toHaveBeenCalledOnce();
+      await starting;
+      expect(store.get().screen).toBe('shooting');
+      expect(flow.shoot()).toBe('accepted');
+    });
+
+    it('waits for a claim still in flight', async () => {
+      const { flow, store } = setup();
+      store.set({ screen: 'intro', session: null });
+
+      const starting = flow.startCamera();
+      await flush();
+      expect(store.get().screen).toBe('intro');
+
+      store.set({ session: SESSION });
+      await starting;
+      expect(store.get().screen).toBe('shooting');
+    });
+
+    it('a refused camera goes to noCamera (denied)', async () => {
+      const denied = Object.assign(new Error('no'), { name: 'NotAllowedError' });
+      const { flow, store } = setup(() => Promise.reject(denied));
+      store.set({ screen: 'intro' });
+      await flow.startCamera();
+      expect(store.get()).toMatchObject({ screen: 'noCamera', cameraProblem: 'denied' });
+    });
+
+    it('a failed claim keeps codeProblem and closes the camera', async () => {
+      const { flow, store, track } = setup();
+      store.set({ screen: 'intro', session: null });
+      const starting = flow.startCamera();
+      store.set({ screen: 'codeProblem', codeProblem: 'used' });
+      await starting;
+      await flush();
+      expect(store.get().screen).toBe('codeProblem');
+      expect(track.stop).toHaveBeenCalled();
+    });
+
+    it('does nothing outside the intro', async () => {
+      const getUserMedia = vi.fn<MediaDevicesLike['getUserMedia']>();
+      const { flow, store } = setup(getUserMedia);
+      await flow.startCamera();
+      expect(getUserMedia).not.toHaveBeenCalled();
+      expect(store.get().screen).toBe('cameraAccess');
+    });
+  });
+
   it('allow camera, shoot, Finish: waits for uploads, finishes now, thanks', async () => {
     const { flow, store, api, tokens, track } = setup();
     await flow.allowCamera();

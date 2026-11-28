@@ -5,6 +5,7 @@ import { cameraAccess } from './cameraAccess';
 import { codeProblem } from './codeProblem';
 import { ended } from './ended';
 import { noCamera } from './noCamera';
+import { intro } from './intro';
 import { opening } from './opening';
 import { sending } from './sending';
 import { thanks } from './thanks';
@@ -12,6 +13,7 @@ import type { Mounted, ScreenContext, ScreenFactory } from './types';
 
 export const SCREENS: Record<Screen, ScreenFactory> = {
   opening,
+  intro,
   cameraAccess,
   shooting,
   sending,

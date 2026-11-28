@@ -5,6 +5,7 @@ import type { UploaderCounts } from './uploader';
 
 export type Screen =
   | 'opening'
+  | 'intro'
   | 'cameraAccess'
   | 'shooting'
   | 'sending'

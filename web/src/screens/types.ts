@@ -4,7 +4,7 @@ import type { AppState } from '../state';
 
 export interface ScreenContext {
   config: Pick<WebConfig, 'appStoreUrl' | 'playStoreUrl'>;
-  flow: Pick<HelperFlow, 'allowCamera' | 'shoot' | 'finishTapped'>;
+  flow: Pick<HelperFlow, 'startCamera' | 'allowCamera' | 'shoot' | 'finishTapped'>;
   /** The one viewfinder element, kept across renders so the stream stays attached. */
   video: HTMLVideoElement;
 }

@@ -85,13 +85,15 @@ export interface EnableCameraDeps {
   store: Store;
   video: VideoLike;
   devices?: MediaDevicesLike | undefined;
+  /** A getUserMedia call already started inside the tap (the intro's Start camera). */
+  opening?: Promise<MediaStream>;
 }
 
 /** "Allow camera": opens the camera and moves to shooting, or to noCamera on failure. */
 export async function enableCamera(deps: EnableCameraDeps): Promise<MediaStream | null> {
   let stream: MediaStream | null = null;
   try {
-    stream = await openCamera(deps.devices ?? defaultDevices());
+    stream = await (deps.opening ?? openCamera(deps.devices ?? defaultDevices()));
     await attachCamera(deps.video, stream);
     deps.store.set({ screen: 'shooting', cameraProblem: null });
     return stream;

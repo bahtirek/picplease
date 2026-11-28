@@ -219,9 +219,92 @@ p {
   text-decoration: underline;
 }
 
+/* Intro: the first screen after the scan. The pictures carry the meaning; body text uses the
+   full foreground colour for bright sunlight. */
+.intro {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+  max-width: 480px;
+  margin: 0 auto;
+  text-align: center;
+}
+
+.intro-body {
+  font-size: 1.05rem;
+}
+
+.intro-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: 100%;
+  margin: 4px 0;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+}
+
+.intro-step {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  font-size: 1.15rem;
+  font-weight: 600;
+  animation: step-in 0.4s ease-out both;
+}
+
+.intro-step:nth-child(2) {
+  animation-delay: 0.3s;
+}
+
+.intro-step:nth-child(3) {
+  animation-delay: 0.6s;
+}
+
+@keyframes step-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+.intro-icon {
+  flex: none;
+  width: 64px;
+  height: 64px;
+  padding: 8px;
+  border-radius: 16px;
+  background: var(--accent);
+  fill: none;
+  stroke: var(--accent-fg);
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.intro-start {
+  width: 100%;
+  min-height: 56px;
+  font-size: 1.15rem;
+  font-weight: 600;
+}
+
+.intro-note {
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+
+.button:focus-visible {
+  outline: 3px solid var(--fg);
+  outline-offset: 3px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .spinner,
-  .toast {
+  .toast,
+  .intro-step {
     animation: none;
   }
 }

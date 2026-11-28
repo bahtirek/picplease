@@ -57,7 +57,40 @@ describe('startup', () => {
     vi.unstubAllGlobals();
   });
 
-  it('claims, stores the token and asks for the camera', async () => {
+  it('shows the intro on first load while the claim runs, then keeps it with the session', async () => {
+    const storage = new MemoryStorage();
+    const store = createStore();
+    let answer!: (response: Response) => void;
+    const fetch = vi.fn(() => new Promise<Response>((resolve) => (answer = resolve)));
+    const started = start({
+      ...at(`https://picplease.app/s/${ID}#${SECRET}`),
+      api: new ApiClient({ baseUrl: 'https://api.picplease.app', fetch }),
+      tokens: new TokenStore(storage),
+      store,
+    });
+    // The claim is still in flight: the intro is already shown, with no session yet.
+    expect(store.get()).toMatchObject({ screen: 'intro', session: null });
+    expect(new TokenStore(storage).introShown(ID)).toBe(true);
+
+    answer(
+      new Response(JSON.stringify({ sessionId: ID, helperToken: TOKEN, limits: LIMITS }), {
+        status: 201,
+        headers: { 'content-type': 'application/json' },
+      }),
+    );
+    await started;
+    expect(store.get()).toMatchObject({ screen: 'intro', session: { token: TOKEN } });
+  });
+
+  it('claim failure on the intro routes to "already used" (codeProblem used)', async () => {
+    const state = await run(
+      `https://picplease.app/s/${ID}#${SECRET}`,
+      claimFails('ALREADY_CLAIMED', 409),
+    );
+    expect(state).toMatchObject({ screen: 'codeProblem', codeProblem: 'used', session: null });
+  });
+
+  it('claims, stores the token and shows the intro', async () => {
     const storage = new MemoryStorage();
     const fetch = fakeFetch({
       status: 201,
@@ -68,7 +101,7 @@ describe('startup', () => {
       fetch,
       new TokenStore(storage),
     );
-    expect(state.screen).toBe('cameraAccess');
+    expect(state.screen).toBe('intro');
     expect(state.session).toEqual({ sessionId: ID, token: TOKEN, limits: LIMITS });
     expect(new TokenStore(storage).load(ID)?.token).toBe(TOKEN);
   });
@@ -123,14 +156,39 @@ describe('startup', () => {
     expect(fetch.calls).toHaveLength(0);
   });
 
-  it('a reload (fragment gone) reuses the token stored for that session', async () => {
+  it('a reload (fragment gone) skips the intro and reuses the stored token', async () => {
     const storage = new MemoryStorage();
     new TokenStore(storage).save({ sessionId: ID, token: TOKEN, limits: LIMITS });
+    new TokenStore(storage).markIntroShown(ID);
     const fetch = fakeFetch({ status: 500 });
     const state = await run(`https://picplease.app/s/${ID}`, fetch, new TokenStore(storage));
     expect(state.screen).toBe('cameraAccess');
     expect(state.session?.token).toBe(TOKEN);
     expect(fetch.calls).toHaveLength(0);
+  });
+
+  it('a stored token without the intro flag still shows the intro once', async () => {
+    const storage = new MemoryStorage();
+    new TokenStore(storage).save({ sessionId: ID, token: TOKEN, limits: LIMITS });
+    const first = await run(
+      `https://picplease.app/s/${ID}`,
+      fakeFetch({ status: 500 }),
+      new TokenStore(storage),
+    );
+    expect(first.screen).toBe('intro');
+    const again = await run(
+      `https://picplease.app/s/${ID}`,
+      fakeFetch({ status: 500 }),
+      new TokenStore(storage),
+    );
+    expect(again.screen).toBe('cameraAccess');
+  });
+
+  it('clearing the session also clears the intro flag', () => {
+    const tokens = new TokenStore(new MemoryStorage());
+    tokens.markIntroShown(ID);
+    tokens.clear(ID);
+    expect(tokens.introShown(ID)).toBe(false);
   });
 
   it('stores the token in sessionStorage only (test 14)', async () => {
@@ -163,7 +221,7 @@ describe('startup', () => {
       fetch,
       new TokenStore(throwing),
     );
-    expect(state.screen).toBe('cameraAccess');
+    expect(state.screen).toBe('intro');
     expect(state.session?.limits).toEqual(DEFAULT_LIMITS);
   });
 

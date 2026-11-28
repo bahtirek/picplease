@@ -18,6 +18,8 @@ export interface StorageLike {
 }
 
 const PREFIX = 'picplease.helper.';
+/** Set once the intro was shown for a session, so a reload goes straight to the camera flow. */
+const INTRO_PREFIX = 'picplease.intro.';
 
 function defaultStorage(): StorageLike | null {
   try {
@@ -56,9 +58,26 @@ export class TokenStore {
     }
   }
 
+  markIntroShown(sessionId: string): void {
+    try {
+      this.storage?.setItem(INTRO_PREFIX + sessionId, '1');
+    } catch {
+      // Without storage a reload shows the intro again; harmless.
+    }
+  }
+
+  introShown(sessionId: string): boolean {
+    try {
+      return this.storage?.getItem(INTRO_PREFIX + sessionId) === '1';
+    } catch {
+      return false;
+    }
+  }
+
   clear(sessionId: string): void {
     try {
       this.storage?.removeItem(PREFIX + sessionId);
+      this.storage?.removeItem(INTRO_PREFIX + sessionId);
     } catch {
       // Nothing to do: the tab's storage goes away with the tab.
     }

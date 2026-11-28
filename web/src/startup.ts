@@ -1,4 +1,8 @@
-/** Start-up: parse the link, claim (or reuse this tab's token after a reload), pick the first screen. */
+/**
+ * Start-up: parse the link, show the intro while the claim runs (or reuse this tab's token after a
+ * reload), pick the first screen. The intro is shown once per session; a reload after it goes to
+ * cameraAccess.
+ */
 import { ApiError, type ApiClient } from './api';
 import { readLink, type HistoryLike, type LocationLike } from './linkParser';
 import type { CodeProblemReason, Store } from './state';
@@ -25,7 +29,9 @@ export async function start(deps: StartupDeps): Promise<void> {
   // After a reload the fragment is gone; the tab's own stored token carries on.
   const stored = tokens.load(link.sessionId);
   if (stored) {
-    store.set({ screen: 'cameraAccess', session: stored });
+    const screen = tokens.introShown(link.sessionId) ? 'cameraAccess' : 'intro';
+    tokens.markIntroShown(link.sessionId);
+    store.set({ screen, session: stored });
     return;
   }
   if (link.secret === null) {
@@ -33,6 +39,9 @@ export async function start(deps: StartupDeps): Promise<void> {
     return;
   }
 
+  // The intro shows while the claim is in flight; Start camera waits for the claim if needed.
+  store.set({ screen: 'intro' });
+  tokens.markIntroShown(link.sessionId);
   try {
     const claimed = await deps.api.claim(link.sessionId, link.secret);
     const session = {
@@ -41,9 +50,11 @@ export async function start(deps: StartupDeps): Promise<void> {
       limits: claimed.limits,
     };
     tokens.save(session);
-    store.set({ screen: 'cameraAccess', session });
+    // Only the session changes: the helper may still be reading the intro, or Start camera is
+    // already waiting for it.
+    if (store.get().screen === 'intro') store.set({ session });
   } catch (error) {
-    fail(store, claimProblem(error));
+    if (store.get().screen === 'intro') fail(store, claimProblem(error));
   }
 }
 

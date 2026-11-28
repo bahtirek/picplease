@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createStore, type AppState, type HelperSession } from '../state';
 import { mountScreens } from './render';
@@ -17,6 +18,7 @@ function mount(patch: Partial<AppState>, config: Partial<ScreenContext['config']
   const store = createStore();
   store.set({ session: SESSION, ...patch });
   const flow = {
+    startCamera: vi.fn(() => Promise.resolve()),
     allowCamera: vi.fn(() => Promise.resolve()),
     shoot: vi.fn(() => 'accepted' as const),
     finishTapped: vi.fn(() => Promise.resolve()),
@@ -81,6 +83,48 @@ describe('screens', () => {
     );
     expect(text(container)).toContain(message);
     expect(container.querySelector('a')?.href).toBe(APP_STORE);
+  });
+
+  it('intro shows the heading, three ordered steps and Start camera (first load)', () => {
+    const { container } = mount({ screen: 'intro', session: null });
+    expect(container.querySelector('h1')?.textContent).toBe(TEXT.introTitle);
+    expect(text(container)).toContain(TEXT.introBody);
+    const steps = [...container.querySelectorAll('ol > li')];
+    expect(steps.map(text)).toEqual([
+      TEXT.introStepShoot,
+      TEXT.introStepDone,
+      TEXT.introStepDeliver,
+    ]);
+    // The pictures are decorative: the step text says the same.
+    for (const step of steps) {
+      expect(step.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true');
+    }
+    const button = container.querySelector('button');
+    expect(button?.textContent).toBe(TEXT.introStart);
+    expect(button?.getAttribute('type')).toBe('button');
+    expect(text(container)).toContain(TEXT.introNote);
+    // Strict CSP: no inline style attributes anywhere on the screen.
+    expect(container.querySelector('[style]')).toBeNull();
+  });
+
+  it('intro Start camera calls the camera flow from the tap', () => {
+    const { container, flow } = mount({ screen: 'intro' });
+    const button = container.querySelector('button');
+    button?.click();
+    expect(flow.startCamera).toHaveBeenCalledOnce();
+    expect(flow.allowCamera).not.toHaveBeenCalled();
+    expect(button?.disabled).toBe(true);
+  });
+
+  it('intro steps fade in one after another, and not at all with reduced motion', () => {
+    // Vitest stubs CSS imports, so the stylesheet is read from disk (tests run from web/).
+    const css = readFileSync('src/style.css', 'utf8').replace(/\s+/g, ' ');
+    expect(css).toMatch(/\.intro-step \{[^}]*animation: step-in/);
+    expect(css).toMatch(/\.intro-step:nth-child\(2\) \{ animation-delay: 0\.3s; \}/);
+    expect(css).toMatch(/\.intro-step:nth-child\(3\) \{ animation-delay: 0\.6s; \}/);
+    const reduced =
+      /@media \(prefers-reduced-motion: reduce\) \{ ([^{]*)\{ animation: none; \} \}/.exec(css);
+    expect(reduced?.[1]).toContain('.intro-step');
   });
 
   it('camera access asks, and the button calls allowCamera', () => {

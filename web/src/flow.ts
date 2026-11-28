@@ -1,12 +1,13 @@
 /**
- * The helper flow after the claim, following the mobile helper (docs/mobile/helper.md):
- * allow camera, shoot back to back, Finish, wait for the uploads, thanks. Screens call these
+ * The helper flow after the scan, following the mobile helper (docs/mobile/helper.md): intro
+ * (Start camera) or allow camera, shoot back to back, Finish, wait for the uploads, thanks. Screens call these
  * actions; lifecycle and realtime (W6) call sessionFinished and sessionEnded.
  */
 import type { ApiClient } from './api';
 import {
   captureFrame,
   enableCamera,
+  openCamera,
   stopCamera,
   type MediaDevicesLike,
   type VideoLike,
@@ -45,6 +46,25 @@ export class HelperFlow {
       video: this.deps.video,
       devices: this.deps.devices,
     });
+    if (this.stream) this.ensureUploader();
+  }
+
+  /**
+   * Intro "Start camera". getUserMedia is called before the first await so it stays inside the
+   * tap (iOS Safari needs the user gesture). The claim may still be in flight: wait for it, then
+   * shooting (or noCamera). A failed claim has already moved to codeProblem; the camera is closed.
+   */
+  async startCamera(): Promise<void> {
+    const { store } = this.deps;
+    if (store.get().screen !== 'intro') return;
+    const opening = openCamera(this.deps.devices);
+    // Handled below; this keeps a refusal from counting as unhandled while the claim runs.
+    opening.catch(() => undefined);
+    if (!(await this.whenClaimed())) {
+      void opening.then(stopCamera, () => undefined);
+      return;
+    }
+    this.stream = await enableCamera({ store, video: this.deps.video, opening });
     if (this.stream) this.ensureUploader();
   }
 
@@ -101,6 +121,22 @@ export class HelperFlow {
       store: this.deps.store,
       video: this.deps.video,
       devices: this.deps.devices,
+    });
+  }
+
+  /** True once the intro's claim has a session; false if the page left the intro (claim failed). */
+  private whenClaimed(): Promise<boolean> {
+    const { store } = this.deps;
+    return new Promise((resolve) => {
+      let unsubscribe: (() => void) | undefined;
+      const check = (): boolean => {
+        const { screen, session } = store.get();
+        if (screen === 'intro' && session === null) return false;
+        unsubscribe?.();
+        resolve(screen === 'intro');
+        return true;
+      };
+      if (!check()) unsubscribe = store.subscribe(() => void check());
     });
   }
 

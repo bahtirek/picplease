@@ -6,7 +6,8 @@ Aligned with the mobile helper flow in W5 (owner decision 2026-11-19). Mobile na
 | State | When | Shows |
 |---|---|---|
 | opening [claiming] | Link parsed, claim call in flight | Spinner |
-| cameraAccess (web only) | Claimed (or reloaded with a stored token), camera not open yet | "To take their photos…" and "Allow camera" |
+| intro (web only) | First load: shown at once while the claim runs; once per session (sessionStorage flag `picplease.intro.<id>`) | Heading, one line, three pictured steps (camera, check mark, phone to phone) fading in 300 ms apart (none with reduced motion), "Start camera". The tap opens the camera at once (inside the gesture), waits for the claim if needed, then shooting; denied goes to noCamera, a failed claim to codeProblem |
+| cameraAccess (web only) | Reloaded after the intro was shown (stored token), camera not open yet | "To take their photos…" and "Allow camera" |
 | shooting [shooting] | Camera live | Viewfinder, shutter, "N sent", Finish; offline banner (shutter blocked), "All 5 sending, one second…" (shutter disabled until a slot frees), brief "Sending…" toast after each shot |
 | sending [wrappingUp] | Finish tapped, or the server finished the session, while photos are still in flight | "Sending photo, please keep this open." and "N sent" (closing the tab stops uploads, so the mobile "Still sending in the background" is not used) |
 | thanks [done] | Everything sent and the session finished | "Thanks for helping!" and Get the app |
