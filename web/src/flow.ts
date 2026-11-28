@@ -34,18 +34,29 @@ export class HelperFlow {
   private stream: MediaStream | null = null;
   private uploader: Uploader | null = null;
   private wrapping = false;
+  private requesting = false;
 
   constructor(private readonly deps: FlowDeps) {}
 
-  /** "Allow camera": opens the camera, then shooting (or noCamera). */
-  async allowCamera(): Promise<void> {
+  /**
+   * "Allow camera": opens the camera, then shooting (or noCamera). With auto (a reload after the
+   * intro) it is asked without a tap; if the browser will not open it that way, the screen and its
+   * Allow camera button stay. A tap while a request is open is ignored.
+   */
+  async allowCamera(options: { auto?: boolean } = {}): Promise<void> {
     const { store } = this.deps;
-    if (store.get().screen !== 'cameraAccess') return;
-    this.stream = await enableCamera({
-      store,
-      video: this.deps.video,
-      devices: this.deps.devices,
-    });
+    if (store.get().screen !== 'cameraAccess' || this.requesting) return;
+    this.requesting = true;
+    try {
+      this.stream = await enableCamera({
+        store,
+        video: this.deps.video,
+        devices: this.deps.devices,
+        stayIfUnavailable: options.auto === true,
+      });
+    } finally {
+      this.requesting = false;
+    }
     if (this.stream) this.ensureUploader();
   }
 

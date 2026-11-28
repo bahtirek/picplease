@@ -41,6 +41,7 @@ async function run(
   href: string,
   fetch: ReturnType<typeof fakeFetch>,
   tokens = new TokenStore(null),
+  requestCamera?: () => void,
 ) {
   const store = createStore();
   await start({
@@ -48,6 +49,7 @@ async function run(
     api: new ApiClient({ baseUrl: 'https://api.picplease.app', fetch }),
     tokens,
     store,
+    ...(requestCamera ? { requestCamera } : {}),
   });
   return store.get();
 }
@@ -156,15 +158,33 @@ describe('startup', () => {
     expect(fetch.calls).toHaveLength(0);
   });
 
-  it('a reload (fragment gone) skips the intro and reuses the stored token', async () => {
+  it('a reload (fragment gone) skips the intro and asks for the camera at once', async () => {
     const storage = new MemoryStorage();
     new TokenStore(storage).save({ sessionId: ID, token: TOKEN, limits: LIMITS });
     new TokenStore(storage).markIntroShown(ID);
     const fetch = fakeFetch({ status: 500 });
-    const state = await run(`https://picplease.app/s/${ID}`, fetch, new TokenStore(storage));
+    const requestCamera = vi.fn();
+    const state = await run(
+      `https://picplease.app/s/${ID}`,
+      fetch,
+      new TokenStore(storage),
+      requestCamera,
+    );
     expect(state.screen).toBe('cameraAccess');
     expect(state.session?.token).toBe(TOKEN);
+    expect(requestCamera).toHaveBeenCalledOnce();
     expect(fetch.calls).toHaveLength(0);
+  });
+
+  it('the first load does not ask for the camera before the tap', async () => {
+    const requestCamera = vi.fn();
+    await run(
+      `https://picplease.app/s/${ID}#${SECRET}`,
+      fakeFetch({ status: 201, body: { sessionId: ID, helperToken: TOKEN, limits: LIMITS } }),
+      new TokenStore(new MemoryStorage()),
+      requestCamera,
+    );
+    expect(requestCamera).not.toHaveBeenCalled();
   });
 
   it('a stored token without the intro flag still shows the intro once', async () => {

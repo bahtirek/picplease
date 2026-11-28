@@ -85,6 +85,43 @@ function setup(getUserMedia?: MediaDevicesLike['getUserMedia']) {
 }
 
 describe('flow', () => {
+  describe('reload: camera asked without a tap', () => {
+    it('opens the camera and goes to shooting', async () => {
+      const { flow, store } = setup();
+      await flow.allowCamera({ auto: true });
+      expect(store.get().screen).toBe('shooting');
+    });
+
+    it('denied goes to noCamera', async () => {
+      const denied = Object.assign(new Error('no'), { name: 'NotAllowedError' });
+      const { flow, store } = setup(() => Promise.reject(denied));
+      await flow.allowCamera({ auto: true });
+      expect(store.get()).toMatchObject({ screen: 'noCamera', cameraProblem: 'denied' });
+    });
+
+    it('unavailable keeps the Allow camera button, and a tap asks again', async () => {
+      const busy = Object.assign(new Error('busy'), { name: 'NotReadableError' });
+      const getUserMedia = vi.fn<MediaDevicesLike['getUserMedia']>();
+      const { flow, store, stream } = setup(getUserMedia);
+      getUserMedia.mockRejectedValueOnce(busy).mockResolvedValueOnce(stream);
+      await flow.allowCamera({ auto: true });
+      expect(store.get().screen).toBe('cameraAccess');
+      await flow.allowCamera();
+      expect(store.get().screen).toBe('shooting');
+    });
+
+    it('a tap while the request is open is ignored', async () => {
+      const getUserMedia = vi.fn<MediaDevicesLike['getUserMedia']>();
+      const { flow, store, stream } = setup(getUserMedia);
+      getUserMedia.mockResolvedValue(stream);
+      const auto = flow.allowCamera({ auto: true });
+      await flow.allowCamera();
+      await auto;
+      expect(getUserMedia).toHaveBeenCalledOnce();
+      expect(store.get().screen).toBe('shooting');
+    });
+  });
+
   describe('intro Start camera', () => {
     it('calls getUserMedia inside the tap, then goes to shooting', async () => {
       const getUserMedia = vi.fn<MediaDevicesLike['getUserMedia']>();

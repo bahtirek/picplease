@@ -1,7 +1,7 @@
 /**
  * Start-up: parse the link, show the intro while the claim runs (or reuse this tab's token after a
- * reload), pick the first screen. The intro is shown once per session; a reload after it goes to
- * cameraAccess.
+ * reload), pick the first screen. The intro is shown once per session; a reload after it asks for
+ * the camera at once (cameraAccess, whose button stays if the browser wants a tap).
  */
 import { ApiError, type ApiClient } from './api';
 import { readLink, type HistoryLike, type LocationLike } from './linkParser';
@@ -14,6 +14,8 @@ export interface StartupDeps {
   api: Pick<ApiClient, 'claim'>;
   tokens: TokenStore;
   store: Store;
+  /** Asks for the camera without a tap; called on a reload after the intro was shown. */
+  requestCamera?: () => void;
 }
 
 export async function start(deps: StartupDeps): Promise<void> {
@@ -29,9 +31,14 @@ export async function start(deps: StartupDeps): Promise<void> {
   // After a reload the fragment is gone; the tab's own stored token carries on.
   const stored = tokens.load(link.sessionId);
   if (stored) {
-    const screen = tokens.introShown(link.sessionId) ? 'cameraAccess' : 'intro';
+    if (tokens.introShown(link.sessionId)) {
+      // Reload after the intro: skip it and ask for the camera straight away.
+      store.set({ screen: 'cameraAccess', session: stored });
+      deps.requestCamera?.();
+      return;
+    }
     tokens.markIntroShown(link.sessionId);
-    store.set({ screen, session: stored });
+    store.set({ screen: 'intro', session: stored });
     return;
   }
   if (link.secret === null) {

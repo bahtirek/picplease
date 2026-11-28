@@ -50,4 +50,11 @@ store.subscribe((state) => {
   }
 });
 
-void start({ location: window.location, history: window.history, api, tokens, store });
+void start({
+  location: window.location,
+  history: window.history,
+  api,
+  tokens,
+  store,
+  requestCamera: () => void flow.allowCamera({ auto: true }),
+});

@@ -87,6 +87,11 @@ export interface EnableCameraDeps {
   devices?: MediaDevicesLike | undefined;
   /** A getUserMedia call already started inside the tap (the intro's Start camera). */
   opening?: Promise<MediaStream>;
+  /**
+   * Asked without a tap (reload): on "unavailable" stay on the current screen so its button can
+   * ask again with a tap. Denied still goes to noCamera.
+   */
+  stayIfUnavailable?: boolean;
 }
 
 /** "Allow camera": opens the camera and moves to shooting, or to noCamera on failure. */
@@ -99,7 +104,9 @@ export async function enableCamera(deps: EnableCameraDeps): Promise<MediaStream 
     return stream;
   } catch (error) {
     stopCamera(stream);
-    deps.store.set({ screen: 'noCamera', cameraProblem: cameraProblem(error) });
+    const problem = cameraProblem(error);
+    if (problem === 'unavailable' && deps.stayIfUnavailable) return null;
+    deps.store.set({ screen: 'noCamera', cameraProblem: problem });
     return null;
   }
 }
