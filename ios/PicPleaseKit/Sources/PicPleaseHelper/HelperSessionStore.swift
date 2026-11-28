@@ -219,7 +219,7 @@ public final class HelperSessionStore {
         case .finished:
             sessionId = id
             wrapUp()
-        case .pending, .expired, .revoked, .closed:
+        case .pending, .stopped, .expired, .revoked, .closed:
             forget(id)
         }
     }
@@ -244,7 +244,7 @@ public final class HelperSessionStore {
         switch snapshot.session.state {
         case .pending, .claimed: break
         case .finished: wrapUp()
-        case .expired, .revoked, .closed: end()
+        case .stopped, .expired, .revoked, .closed: end()
         }
     }
 

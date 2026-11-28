@@ -92,7 +92,7 @@ public final class LifecycleWatcher {
                 _ = try? await api.requestFinish(sessionId, graceSeconds: nil)
                 return .finished
             case .finished: return .finished
-            case .revoked, .expired, .closed: return .gone
+            case .stopped, .revoked, .expired, .closed: return .gone
             }
         } catch .sessionGone, .unauthorized, .notFound {
             return .gone
@@ -105,7 +105,7 @@ public final class LifecycleWatcher {
         switch state {
         case .pending, .claimed: .keepShooting
         case .finished: .finished
-        case .revoked, .expired, .closed: .gone
+        case .stopped, .revoked, .expired, .closed: .gone
         }
     }
 }

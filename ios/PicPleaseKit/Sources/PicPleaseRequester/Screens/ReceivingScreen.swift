@@ -1,17 +1,17 @@
 import SwiftUI
 
-/// Claimed and Receiving. Stop is available at all times; Remove stays on each photo while this shows.
+/// Claimed and Receiving. Stop shows until the traveler stops; Remove stays on each photo while this shows.
 struct ReceivingScreen: View {
     let model: ReceivingViewModel?
     let waitingForFirst: Bool
-    let stopping: Bool
+    let stopHidden: Bool
     /// Asked when Stop is tapped, to pick the sheet's question.
-    let moreOnTheWay: @MainActor () async -> Bool
+    let stopSheetText: @MainActor () async -> StopSheetText
     let stop: () -> Void
 
     @State private var confirmStop = false
     @State private var checking = false
-    @State private var question = Wording.stopQuestion
+    @State private var question = Wording.stopQuestion(.stillUploading)
 
     var body: some View {
         VStack(spacing: 16) {
@@ -30,21 +30,25 @@ struct ReceivingScreen: View {
                     Text(Wording.removeFailed).font(.footnote).foregroundStyle(.red)
                 }
             }
-            Button(Wording.stop, role: .destructive) {
-                checking = true
-                Task {
-                    question = await moreOnTheWay() ? Wording.stopQuestion : Wording.stopQuestionNothingComing
-                    checking = false
-                    confirmStop = true
+            if !stopHidden {
+                // Not red: Stop deletes nothing.
+                Button(Wording.stop) {
+                    checking = true
+                    Task {
+                        question = Wording.stopQuestion(await stopSheetText())
+                        checking = false
+                        confirmStop = true
+                    }
                 }
+                .buttonStyle(.bordered)
+                .disabled(checking)
             }
-            .buttonStyle(.bordered)
-            .disabled(stopping || checking)
         }
         .padding()
-        .overlay { if stopping || checking { ProgressView() } }
+        .overlay { if checking { ProgressView() } }
         .confirmationDialog(question, isPresented: $confirmStop, titleVisibility: .visible) {
-            Button(Wording.stop, role: .destructive, action: stop)
+            Button(Wording.stop, action: stop)
+            // The default, shown bold.
             Button(Wording.keepWaiting, role: .cancel) {}
         }
     }

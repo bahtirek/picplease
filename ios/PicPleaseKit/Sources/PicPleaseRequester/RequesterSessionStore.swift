@@ -11,7 +11,10 @@ public enum RequesterState: Equatable, Sendable {
     case nobodyScanned
     case claimed
     case receiving
+    /// The stop call is on its way; Stop is hidden.
     case stopping
+    /// Stopped: still receiving what the helper already sent, Stop hidden, until the window closes.
+    case stopped
     case summary(received: Int)
     case failed(ApiError)
 }
@@ -40,9 +43,14 @@ public final class RequesterSessionStore {
     private let makeReceiving: @MainActor (String) -> any ReceivingControlling
     private let now: @Sendable () -> Date
     private let sleep: @Sendable (TimeInterval) async throws -> Void
+    /// Remembers a stop that has not been answered yet, so restore sends it again.
+    private let defaults: UserDefaults
 
     @ObservationIgnored private var eventsTask: Task<Void, Never>?
     @ObservationIgnored private var countdownTask: Task<Void, Never>?
+    @ObservationIgnored private var stopRetryTask: Task<Void, Never>?
+
+    static let stopPendingKey = "requester.stopPending"
 
     /// How often, and how many times, to ask the server again when the countdown hits zero
     /// but the session still reads `pending` (the expiry job may run a moment later).
@@ -57,7 +65,8 @@ public final class RequesterSessionStore {
         realtime: @escaping @MainActor () -> AsyncStream<RealtimeEvent>,
         makeReceiving: @escaping @MainActor (String) -> any ReceivingControlling,
         now: @escaping @Sendable () -> Date = { Date() },
-        sleep: @escaping @Sendable (TimeInterval) async throws -> Void = { try await Task.sleep(for: .seconds($0)) }
+        sleep: @escaping @Sendable (TimeInterval) async throws -> Void = { try await Task.sleep(for: .seconds($0)) },
+        defaults: UserDefaults = .standard
     ) {
         self.api = api
         self.tokens = tokens
@@ -67,6 +76,7 @@ public final class RequesterSessionStore {
         self.makeReceiving = makeReceiving
         self.now = now
         self.sleep = sleep
+        self.defaults = defaults
     }
 
     // MARK: Actions
@@ -121,15 +131,13 @@ public final class RequesterSessionStore {
         state = .idle
     }
 
-    /// Stop sheet confirmed: cancel downloads in progress, let saving finish, revoke (the server
-    /// deletes photos not downloaded yet), then the summary.
+    /// Stop sheet confirmed (owner decision 2026-11-26): call stop and cancel nothing. Downloads go on
+    /// and photos already on the server are still fetched; the summary shows when the window closes.
     public func stopReceiving() async {
         guard state == .claimed || state == .receiving, let sessionId else { return }
         state = .stopping
-        await receiving?.stop()
-        _ = try? await api.revokeSession(sessionId)
-        endSession()
-        state = .summary(received: receiving?.savedCount ?? 0)
+        defaults.set(sessionId, forKey: Self.stopPendingKey)
+        await sendStop(sessionId, attempt: 0)
     }
 
     /// Summary → Done.
@@ -154,11 +162,14 @@ public final class RequesterSessionStore {
             return
         }
         switch status.state {
-        case .claimed, .finished:
+        case .claimed, .finished, .stopped:
             sessionId = id
             receiving = makeReceiving(id)
-            state = .claimed
+            let stopUnanswered = status.state != .stopped && defaults.string(forKey: Self.stopPendingKey) == id
+            if status.state == .stopped { clearStopPending() }
+            state = status.state == .stopped || stopUnanswered ? .stopped : .claimed
             connect()
+            if stopUnanswered { await sendStop(id, attempt: 0) }
         case .pending:
             // The QR cannot be shown again (the link is not stored), so end it.
             _ = try? await api.revokeSession(id)
@@ -173,14 +184,24 @@ public final class RequesterSessionStore {
     /// The app went to the background: close the live connection, so the server sees the requester
     /// gone at once and pushes for the next photo instead of waiting for a missed heartbeat.
     public func enterBackground() {
-        guard isLive, eventsTask != nil else { return }
+        guard isLive else { return }
+        // The stop is retried while the app is open, and again in the foreground.
+        stopRetryTask?.cancel()
+        stopRetryTask = nil
+        guard eventsTask != nil else { return }
         eventsTask?.cancel()
         eventsTask = nil
     }
 
     /// Back in the foreground: reconnect. The snapshot after connecting brings photos sent meanwhile.
     public func enterForeground() {
-        guard isLive, eventsTask == nil else { return }
+        guard isLive else { return }
+        if let sessionId, state == .stopped, stopRetryTask == nil,
+            defaults.string(forKey: Self.stopPendingKey) == sessionId
+        {
+            scheduleStopRetry(sessionId, attempt: 0, after: 0)
+        }
+        guard eventsTask == nil else { return }
         connect()
     }
 
@@ -198,18 +219,18 @@ public final class RequesterSessionStore {
         case .message(.photoReady(let photoId)):
             guard isLive else { return }
             countdownTask?.cancel()
-            state = .receiving
+            if !isStopped { state = .receiving }
             receiving?.photoReady(photoId)
         case .message(.sessionExpired):
             if case .showingQR = state { expire() }
         case .message(.windowClosed):
-            if state == .claimed || state == .receiving { await closeWindow() }
+            if isReceiving { await closeWindow() }
         case .message(.sessionEnded), .message(.sessionFinished), .disconnected:
             break
         case .sessionGone:
             if case .showingQR = state {
                 expire()
-            } else if state == .claimed || state == .receiving {
+            } else if isReceiving {
                 await closeWindow()
             }
         }
@@ -223,9 +244,17 @@ public final class RequesterSessionStore {
             break
         case .claimed, .finished:
             countdownTask?.cancel()
-            if state != .receiving {
+            if state != .receiving && !isStopped {
                 state = pending.isEmpty ? .claimed : .receiving
             }
+            receiving?.apply(pending: pending)
+        case .stopped:
+            // Also when the stop answer was lost: the server has it.
+            countdownTask?.cancel()
+            stopRetryTask?.cancel()
+            stopRetryTask = nil
+            clearStopPending()
+            state = .stopped
             receiving?.apply(pending: pending)
         case .expired:
             if case .showingQR = state { expire() } else { await closeWindow() }
@@ -237,10 +266,59 @@ public final class RequesterSessionStore {
     // MARK: Private
 
     private var isLive: Bool {
+        if case .showingQR = state { return true }
+        return isReceiving
+    }
+
+    /// After the claim, until the summary.
+    private var isReceiving: Bool {
         switch state {
-        case .showingQR, .claimed, .receiving: true
+        case .claimed, .receiving, .stopping, .stopped: true
         default: false
         }
+    }
+
+    private var isStopped: Bool { state == .stopping || state == .stopped }
+
+    /// One stop call. No answer keeps Stop hidden and retries with the realtime backoff; an answer of
+    /// `closed`, or a session already gone, goes to the summary.
+    private func sendStop(_ id: String, attempt: Int) async {
+        let status: SessionStatus
+        do {
+            status = try await api.stopSession(id)
+        } catch {
+            guard sessionId == id, isStopped else { return }
+            switch error {
+            case .network, .server, .rateLimited, .malformed:
+                state = .stopped
+                scheduleStopRetry(id, attempt: attempt, after: RealtimeClient.backoff(attempt))
+            default:
+                await closeWindow()
+            }
+            return
+        }
+        guard sessionId == id, isStopped else { return }
+        clearStopPending()
+        if status.state == .closed {
+            await closeWindow()
+        } else {
+            state = .stopped
+        }
+    }
+
+    private func scheduleStopRetry(_ id: String, attempt: Int, after delay: TimeInterval) {
+        stopRetryTask?.cancel()
+        let sleep = self.sleep
+        stopRetryTask = Task { [weak self] in
+            do { try await sleep(delay) } catch { return }
+            guard let self, !Task.isCancelled else { return }
+            self.stopRetryTask = nil
+            await self.sendStop(id, attempt: attempt + 1)
+        }
+    }
+
+    private func clearStopPending() {
+        defaults.removeObject(forKey: Self.stopPendingKey)
     }
 
     private func connect() {
@@ -271,7 +349,7 @@ public final class RequesterSessionStore {
             let status = try? await api.getStatus(sessionId, as: .requester)
             guard case .showingQR = state else { return }
             switch status?.state {
-            case .claimed, .finished:
+            case .claimed, .finished, .stopped:
                 state = .claimed
                 return
             case .expired, .revoked, .closed:
@@ -294,7 +372,7 @@ public final class RequesterSessionStore {
     }
 
     private func closeWindow() async {
-        await receiving?.stop()
+        await receiving?.close()
         endSession()
         state = .summary(received: receiving?.savedCount ?? 0)
     }
@@ -305,10 +383,14 @@ public final class RequesterSessionStore {
         eventsTask = nil
         countdownTask?.cancel()
         countdownTask = nil
+        stopRetryTask?.cancel()
+        stopRetryTask = nil
+        clearStopPending()
         try? tokens.clear(.requester)
     }
 
     private func clearStoredSession() {
+        clearStopPending()
         try? tokens.clear(.requester)
         try? ledger.clear()
     }

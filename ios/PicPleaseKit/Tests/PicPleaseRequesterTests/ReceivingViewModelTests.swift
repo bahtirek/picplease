@@ -5,7 +5,7 @@ import UIKit
 @testable import PicPleaseCore
 @testable import PicPleaseRequester
 
-/// docs/mobile/tests.md, ReceivingViewModel (11).
+/// docs/mobile/tests.md, ReceivingViewModel (12).
 @MainActor
 @Suite struct ReceivingViewModelTests {
     let log = EventLog()
@@ -130,69 +130,128 @@ import UIKit
         #expect(vm.photos.map(\.id) == ["p2"])
     }
 
-    @Test func stopCancelsDownloadsLetsSavingFinishAndDiscardsTheRest() async {
-        // Mid-save: the photo finishes saving and is acknowledged; queued photos are dropped.
+    @Test func stopCancelsNothing() async {
+        // The real model behind a store: Stop mid-download lets it finish, and photos left on the server
+        // are still fetched, saved and acknowledged.
+        let gate = SleepGate()
+        let slow = FakeDownloads(log: log, directory: dir)
+        slow.gate = gate
+        api.queueCreate(.success(Samples.created("s1")))
+        var vm: ReceivingViewModel?
+        let store = RequesterSessionStore(
+            api: api, tokens: InMemoryTokenStore(), push: FakePush(log: log), ledger: ledger,
+            realtime: { AsyncStream { _ in } },
+            makeReceiving: { [self] _ in
+                let made = model(downloads: slow)
+                vm = made
+                return made
+            },
+            now: { Samples.date }, sleep: { _ in try await Task.sleep(for: .seconds(3600)) },
+            defaults: testDefaults())
+        await store.startAsking()
+        await store.handleEvent(.message(.photoReady(photoId: "p1")))
+        await store.handleEvent(.message(.photoReady(photoId: "p2")))
+        #expect(await eventually { gate.waiting == 1 })
+
+        await store.stopReceiving()
+        #expect(store.state == .stopped)
+        gate.fire()
+        #expect(await eventually { gate.waiting == 1 })  // p2 starts after p1.
+        gate.fire()
+        await vm?.idle()
+        #expect(slow.cancelAllCalls == 0)
+        #expect(ledger.status("p1") == .acknowledged)
+        #expect(ledger.status("p2") == .acknowledged)
+
+        // One still on the server after Stop.
+        await store.applySnapshot(Samples.snapshot("s1", .stopped, pending: ["p3"]))
+        #expect(await eventually { gate.waiting == 1 })
+        gate.fire()
+        await vm?.idle()
+        #expect(ledger.status("p3") == .acknowledged)
+        #expect(vm?.savedCount == 3)
+        #expect(store.state == .stopped)
+    }
+
+    /// Not in the test list: the window closing mid-download cancels it, and a photo mid-save finishes.
+    @Test func closeCancelsDownloadsLetsSavingFinishAndDiscardsTheRest() async {
         let saveGate = SleepGate()
         let slowSaver = FakeSaver(log: log)
         slowSaver.gate = saveGate
         let vm = model(saver: slowSaver)
         for id in ["p1", "p2", "p3"] { vm.photoReady(id) }
         #expect(await eventually { saveGate.waiting == 1 })
-        let stopping = Task { await vm.stop() }
+        let closing = Task { await vm.close() }
         await Task.yield()
         saveGate.fire()
-        await stopping.value
+        await closing.value
         #expect(log.count("saved p1") == 1)
         #expect(ledger.status("p1") == .acknowledged)
         #expect(log.count("download p2") == 0)
         #expect(log.count("download p3") == 0)
 
-        // Mid-download: cancelled, nothing saved.
         let downloadGate = SleepGate()
         let slow = FakeDownloads(log: log, directory: dir)
         slow.gate = downloadGate
         let vm2 = model(downloads: slow)
         vm2.photoReady("p9")
         #expect(await eventually { downloadGate.waiting == 1 })
-        await vm2.stop()
+        await vm2.close()
         #expect(slow.cancelAllCalls == 1)
         #expect(log.count("save p9") == 0)
         #expect(ledger.status("p9") == nil)
-        // Only p1, which the first model saved for this session; p9 is not counted.
-        #expect(vm2.savedCount == 1)
-        #expect(vm2.photos.map(\.id) == ["p1"])
     }
 
-    @Test func moreOnTheWayOnlyWhenSomethingIsComing() async {
+    @Test func uploadingOnlyWhenServerCountsOne() async {
         let vm = model()
-        #expect(await !vm.isMoreOnTheWay())  // Nothing here, nothing on the server.
+        #expect(await !vm.isUploading())
 
         api.pendingResult = .success(PendingPhotos(state: .claimed, photos: [], uploading: 1))
-        #expect(await vm.isMoreOnTheWay())  // The helper is still uploading one.
+        #expect(await vm.isUploading())
 
-        // One waiting on the server: on the way, and it gets downloaded.
+        // Waiting on the server is not uploading; it still gets downloaded.
         api.pendingResult = .success(
             PendingPhotos(
                 state: .claimed, photos: [PendingPhoto(photoId: "p1", sizeBytes: 100, uploadedAt: Samples.date)]))
-        #expect(await vm.isMoreOnTheWay())
+        #expect(await !vm.isUploading())
         await vm.idle()
         #expect(vm.savedCount == 1)
 
-        // One still downloading here.
+        // Downloading here is not uploading either.
         let gate = SleepGate()
         downloads.gate = gate
         api.pendingResult = .success(PendingPhotos(state: .claimed, photos: []))
         vm.photoReady("p2")
-        #expect(await vm.isMoreOnTheWay())
         #expect(await eventually { gate.waiting == 1 })
+        #expect(await !vm.isUploading())
         gate.fire()
         await vm.idle()
-        #expect(await !vm.isMoreOnTheWay())
     }
 
-    @Test func moreOnTheWayWhenServerDoesNotAnswer() async {
+    @Test func noAnswerCountsAsUploading() async {
         api.pendingResult = .failure(.network)
-        #expect(await model().isMoreOnTheWay())
+        #expect(await model().isUploading())
+
+        // No answer within the check timeout counts the same.
+        let silent = ReceivingViewModel(
+            sessionId: "s1", api: HangingAPI(), downloads: downloads, saver: saver, gallery: gallery, ledger: ledger,
+            checkTimeout: 0.05)
+        #expect(await silent.isUploading())
+    }
+
+    @Test func sheetTextFromUploadingAndSavedCount() async {
+        #expect(StopSheetText.pick(uploading: true, saved: 0) == .stillUploading)
+        #expect(StopSheetText.pick(uploading: true, saved: 2) == .stillUploading)
+        #expect(StopSheetText.pick(uploading: false, saved: 2) == .someReceived)
+        #expect(StopSheetText.pick(uploading: false, saved: 0) == .noneReceived)
+
+        let vm = model()
+        #expect(await vm.stopSheetText() == .noneReceived)
+        vm.photoReady("p1")
+        await vm.idle()
+        #expect(await vm.stopSheetText() == .someReceived)
+        api.pendingResult = .success(PendingPhotos(state: .claimed, photos: [], uploading: 2))
+        #expect(await vm.stopSheetText() == .stillUploading)
     }
 
     /// Not in the test list: an owner report (after a restart in the background, Receiving showed only new photos).
@@ -229,4 +288,19 @@ import UIKit
         #expect(again.savedCount == 3)
         #expect(!FileManager.default.fileExists(atPath: ledger.thumbnailURL("p1").path()))
     }
+}
+
+/// A server that never answers `listPending`.
+final class HangingAPI: RequesterAPI, @unchecked Sendable {
+    func createSession() async throws(ApiError) -> CreatedSession { throw .server }
+    func getStatus(_ sessionId: String, as role: Role) async throws(ApiError) -> SessionStatus { throw .server }
+    func stopSession(_ sessionId: String) async throws(ApiError) -> SessionStatus { throw .server }
+    func revokeSession(_ sessionId: String) async throws(ApiError) -> SessionStatus { throw .server }
+    func listPending(_ sessionId: String) async throws(ApiError) -> PendingPhotos {
+        try? await Task.sleep(for: .seconds(60))
+        throw .network
+    }
+    func getDownloadUrl(_ photoId: String) async throws(ApiError) -> DownloadUrl { throw .server }
+    func acknowledge(_ photoId: String) async throws(ApiError) {}
+    func registerDevice(_ sessionId: String, platform: DevicePlatform, pushToken: String) async throws(ApiError) {}
 }

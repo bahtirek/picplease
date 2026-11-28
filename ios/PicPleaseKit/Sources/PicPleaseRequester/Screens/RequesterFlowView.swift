@@ -22,12 +22,12 @@ public struct RequesterFlowView: View {
                 NobodyScannedScreen(
                     tryAgain: { Task { await store.tryAgain() } },
                     cancel: { store.finishAndReset() })
-            case .claimed, .receiving, .stopping:
+            case .claimed, .receiving, .stopping, .stopped:
                 ReceivingScreen(
                     model: store.receiving as? ReceivingViewModel,
                     waitingForFirst: store.state == .claimed,
-                    stopping: store.state == .stopping,
-                    moreOnTheWay: { await store.receiving?.isMoreOnTheWay() ?? false },
+                    stopHidden: store.state == .stopping || store.state == .stopped,
+                    stopSheetText: { await store.receiving?.stopSheetText() ?? .stillUploading },
                     stop: { Task { await store.stopReceiving() } })
             case .summary(let received):
                 SummaryScreen(
@@ -49,8 +49,13 @@ public struct RequesterFlowView: View {
 enum Wording {
     static let nobodyScanned = "Nobody scanned"
     static let tryAgain = "Try again"
-    static let stopQuestion = "Stop receiving? More pics are on the way."
-    static let stopQuestionNothingComing = "Stop receiving?"
+    static func stopQuestion(_ text: StopSheetText) -> String {
+        switch text {
+        case .stillUploading: "Stop the session? Pics are still uploading. You'll keep the ones already received."
+        case .someReceived: "Stop the session? You'll keep the pics already received."
+        case .noneReceived: "Stop the session? No pics received yet."
+        }
+    }
     static let stop = "Stop"
     static let keepWaiting = "Keep waiting"
     static func received(_ n: Int) -> String { n == 1 ? "1 photo received" : "\(n) photos received" }

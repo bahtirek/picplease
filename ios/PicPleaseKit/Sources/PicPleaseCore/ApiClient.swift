@@ -41,6 +41,11 @@ public struct ApiClient: Sendable {
         try await call("POST", "sessions", auth: nil)
     }
 
+    /// Stop receiving: the helper can send no more; photos already uploaded are still delivered.
+    public func stopSession(_ sessionId: String) async throws(ApiError) -> SessionStatus {
+        try await call("POST", "sessions", sessionId, "stop", auth: .requester)
+    }
+
     public func revokeSession(_ sessionId: String) async throws(ApiError) -> SessionStatus {
         try await call("POST", "sessions", sessionId, "revoke", auth: .requester)
     }

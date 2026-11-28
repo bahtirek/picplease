@@ -12,7 +12,7 @@ public enum ApiError: Error, Sendable, Equatable {
     case alreadyClaimed
     /// 409 `SESSION_FINISHED`.
     case sessionFinished
-    /// 410 `SESSION_GONE`: revoked, expired or closed.
+    /// 410 `SESSION_GONE`: revoked, expired or closed (and stopped, for the helper).
     case sessionGone
     /// 429 `UPLOAD_LIMIT_REACHED`: the in-flight limit is full.
     case uploadLimitReached

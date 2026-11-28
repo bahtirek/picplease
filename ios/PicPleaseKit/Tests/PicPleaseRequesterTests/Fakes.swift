@@ -21,12 +21,15 @@ final class FakeRequesterAPI: RequesterAPI, @unchecked Sendable {
     private var createResults: [Result<CreatedSession, ApiError>] = []
     var statusResult: Result<SessionStatus, ApiError> = .failure(.network)
     var pendingResult: Result<PendingPhotos, ApiError> = .success(PendingPhotos(state: .claimed, photos: []))
+    /// Answers for stop calls in order; after the last, `stopped`.
+    private var stopResults: [Result<SessionState, ApiError>] = []
     /// Failures handed out before the call succeeds, per call name.
     private var failures: [String: [ApiError]] = [:]
 
     init(log: EventLog = EventLog()) { self.log = log }
 
     func queueCreate(_ results: Result<CreatedSession, ApiError>...) { lock.withLock { createResults += results } }
+    func queueStop(_ results: Result<SessionState, ApiError>...) { lock.withLock { stopResults += results } }
     func fail(_ call: String, with errors: ApiError...) { lock.withLock { failures[call, default: []] += errors } }
 
     private func check(_ call: String) throws(ApiError) {
@@ -49,6 +52,12 @@ final class FakeRequesterAPI: RequesterAPI, @unchecked Sendable {
     func getStatus(_ sessionId: String, as role: Role) async throws(ApiError) -> SessionStatus {
         log.add("status \(sessionId)")
         return try lock.withLock { statusResult }.get()
+    }
+
+    func stopSession(_ sessionId: String) async throws(ApiError) -> SessionStatus {
+        log.add("stop \(sessionId)")
+        let next = lock.withLock { stopResults.isEmpty ? nil : stopResults.removeFirst() } ?? .success(.stopped)
+        return Samples.status(sessionId, try next.get())
     }
 
     func revokeSession(_ sessionId: String) async throws(ApiError) -> SessionStatus {
@@ -124,14 +133,14 @@ final class FakePush: PushRegistering, @unchecked Sendable {
 final class FakeReceiving: ReceivingControlling {
     var ready: [String] = []
     var applied: [[String]] = []
-    var stopped = false
+    var closed = false
     var savedCount = 0
 
     func photoReady(_ photoId: String) { ready.append(photoId) }
     func apply(pending: [PendingPhoto]) { applied.append(pending.map(\.photoId)) }
     func syncPending() async {}
-    func stop() async { stopped = true }
-    func isMoreOnTheWay() async -> Bool { false }
+    func close() async { closed = true }
+    func stopSheetText() async -> StopSheetText { .noneReceived }
 }
 
 // MARK: Sleep gate
@@ -256,6 +265,11 @@ final class FakeSaver: PhotoSaving, @unchecked Sendable {
 }
 
 // MARK: Helpers
+
+/// A fresh, empty UserDefaults for one test.
+func testDefaults() -> UserDefaults {
+    UserDefaults(suiteName: "picplease-tests-\(UUID().uuidString)")!
+}
 
 func tempDirectory() -> URL {
     let url = FileManager.default.temporaryDirectory.appending(path: "picplease-tests-\(UUID().uuidString)")

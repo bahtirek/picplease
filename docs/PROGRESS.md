@@ -36,6 +36,7 @@ Update this file at the end of every slice. A new session starts by reading it.
 - Helper web page W7: Nginx config and security headers, app link files, `npm run deploy` with rollback, dist check, runbook docs/web/deploy.md. Live at https://picplease.app (commit 31ea0ff, 2026-11-20); real-device check pending.
 - Deploy tooling (slice 9): `/health` reports the build, `npm run deploy` (build locally, rsync, migrate, restart, check /health) and rollback, systemd units, sudoers rule, Nginx snippet, runbook docs/backend/deploy.md. Live at https://api.picplease.app (/health shows commit 31ea0ff, 2026-11-20). Slice 9 done.
 - Requester stop (slice 10): `stopped` state, `POST /sessions/:id/stop`, `session.stopped`; photos already uploaded are still delivered. Not deployed yet.
+- iOS requester stop (mobile milestone 9, not yet checked on a slow network): Stop calls `stopSession` (never revoke) and cancels nothing; Receiving stays with Stop hidden (`stopping`, `stopped`) until the window closes; an unanswered stop is retried with the realtime backoff and again on restore (remembered in UserDefaults); `stopped` in ApiModels (the helper treats it as gone); Stop sheet texts A, B, C from the server's `uploading` count and the saved count, Stop button not red; Requester store (16), ReceivingViewModel (12) and ApiClient tests pass.
 
 ## To confirm (owner)
 - Provider snapshot of the finished server.

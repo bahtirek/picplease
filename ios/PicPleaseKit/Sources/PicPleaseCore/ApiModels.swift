@@ -9,7 +9,7 @@ public enum Role: String, Sendable, CaseIterable, Codable {
 }
 
 public enum SessionState: String, Sendable, Codable, CaseIterable {
-    case pending, claimed, finished, revoked, expired, closed
+    case pending, claimed, finished, stopped, revoked, expired, closed
 }
 
 public struct SessionLimits: Sendable, Equatable, Codable {
@@ -43,7 +43,7 @@ public struct ClaimedSession: Sendable, Equatable, Decodable {
     public let limits: SessionLimits
 }
 
-/// Status, revoke, finish and resume responses.
+/// Status, stop, revoke, finish and resume responses.
 public struct SessionStatus: Sendable, Equatable, Decodable {
     public let sessionId: String
     public let state: SessionState
@@ -53,6 +53,8 @@ public struct SessionStatus: Sendable, Equatable, Decodable {
     public let finishedAt: Date?
     public let closedAt: Date?
     public let revokedAt: Date?
+    /// Set once the requester stopped (backend slice 10); nil from an older server.
+    public var stoppedAt: Date? = nil
 }
 
 public struct PendingPhoto: Sendable, Equatable, Decodable {

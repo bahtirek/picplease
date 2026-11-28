@@ -13,11 +13,28 @@ public protocol ReceivingControlling: AnyObject {
     func apply(pending: [PendingPhoto])
     /// Fetches the pending list with `listPending` and queues it.
     func syncPending() async
-    /// Cancels downloads in progress, lets a photo already being saved finish, discards the rest.
-    func stop() async
-    /// For the Stop sheet: whether photos are still on the way (see ReceivingViewModel).
-    func isMoreOnTheWay() async -> Bool
+    /// The window closed: cancels downloads in progress, lets a photo already being saved finish,
+    /// discards the rest. Stop does not call this (it cancels nothing).
+    func close() async
+    /// Which question the Stop sheet asks (see ReceivingViewModel).
+    func stopSheetText() async -> StopSheetText
     var savedCount: Int { get }
+}
+
+/// The Stop sheet's question (owner decision 2026-11-26, docs/mobile/ui-wording.md).
+public enum StopSheetText: Equatable, Sendable {
+    /// A: the helper is uploading.
+    case stillUploading
+    /// B: not uploading, some photos received in this session.
+    case someReceived
+    /// C: not uploading, none received.
+    case noneReceived
+
+    /// Photos waiting on the server or downloading here do not change the text.
+    public static func pick(uploading: Bool, saved: Int) -> Self {
+        if uploading { return .stillUploading }
+        return saved > 0 ? .someReceived : .noneReceived
+    }
 }
 
 /// Downloads, saves and acknowledges photos one at a time (docs/mobile/requester.md, processPhoto).
@@ -54,7 +71,7 @@ public final class ReceivingViewModel: ReceivingControlling {
     private var known: Set<String> = []
     private var worker: Task<Void, Never>?
     private(set) var stage: Stage = .idle
-    private var stopRequested = false
+    private var closed = false
 
     public init(
         sessionId: String,
@@ -94,7 +111,7 @@ public final class ReceivingViewModel: ReceivingControlling {
     // MARK: ReceivingControlling
 
     public func photoReady(_ photoId: String) {
-        guard !stopRequested, !known.contains(photoId) else { return }
+        guard !closed, !known.contains(photoId) else { return }
         known.insert(photoId)
         queue.append(photoId)
         if worker == nil {
@@ -111,11 +128,14 @@ public final class ReceivingViewModel: ReceivingControlling {
         apply(pending: list.photos)
     }
 
-    /// True while a photo is queued here, waiting on the server, or still being uploaded by the
-    /// helper. Asks the server for at most `checkTimeout` seconds; no answer counts as on the way.
-    /// Photos the server lists are queued like a sync.
-    public func isMoreOnTheWay() async -> Bool {
-        if !queue.isEmpty { return true }
+    public func stopSheetText() async -> StopSheetText {
+        let uploading = await isUploading()
+        return .pick(uploading: uploading, saved: savedCount)
+    }
+
+    /// True while the server counts a photo in `uploading` (URL issued, not confirmed). Asks for at
+    /// most `checkTimeout` seconds; no answer counts as uploading. Photos it lists are queued like a sync.
+    public func isUploading() async -> Bool {
         let api = self.api
         let sessionId = self.sessionId
         let limit = checkTimeout
@@ -131,11 +151,11 @@ public final class ReceivingViewModel: ReceivingControlling {
         }
         guard let list else { return true }
         apply(pending: list.photos)
-        return !list.photos.isEmpty || list.uploading > 0
+        return list.uploading > 0
     }
 
-    public func stop() async {
-        stopRequested = true
+    public func close() async {
+        closed = true
         if queue.count > 1 { queue.removeSubrange(1...) }
         if stage == .downloading {
             worker?.cancel()
@@ -173,12 +193,12 @@ public final class ReceivingViewModel: ReceivingControlling {
     // MARK: Processing
 
     private func drain() async {
-        // stop() trims the queue to the photo in progress, so after it the loop ends.
+        // close() trims the queue to the photo in progress, so after it the loop ends.
         while let photoId = queue.first {
             await process(photoId)
             stage = .idle
             if !queue.isEmpty { queue.removeFirst() }
-            if stopRequested || Task.isCancelled { break }
+            if closed || Task.isCancelled { break }
         }
         queue.removeAll()
         worker = nil
@@ -198,7 +218,7 @@ public final class ReceivingViewModel: ReceivingControlling {
                     if case ApiError.sessionGone = error { return }
                     attempt += 1
                     // Leave it pending on the server; the next sync fetches it again.
-                    guard attempt < maxAttempts, !stopRequested else {
+                    guard attempt < maxAttempts, !closed else {
                         known.remove(photoId)
                         return
                     }
@@ -225,7 +245,7 @@ public final class ReceivingViewModel: ReceivingControlling {
         try Task.checkCancellation()
         guard downloads.verify(file) else { throw InvalidImage() }
 
-        // From here on Stop lets the photo finish saving.
+        // From here on close() lets the photo finish saving.
         stage = .saving
         let location = try await save(file, photoId: photoId)
         try ledger.markSaved(photoId, sessionId: sessionId, location: location)

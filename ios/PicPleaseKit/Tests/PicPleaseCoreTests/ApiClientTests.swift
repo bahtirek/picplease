@@ -51,7 +51,7 @@ import Testing
             """
         let transport = FakeTransport(
             .json(200, status), .json(200, status), .json(200, #"{"photoId":"\#(photoId)","status":"uploaded"}"#),
-            .json(200, "{}"))
+            .json(200, "{}"), .json(200, status.replacingOccurrences(of: "\"claimed\"", with: "\"stopped\"")))
         let api = client(transport)
 
         _ = try await api.revokeSession(sessionId)
@@ -66,6 +66,12 @@ import Testing
 
         _ = try? await api.claimSession(sessionId, secret: "s")
         #expect(transport.requests[3].value(forHTTPHeaderField: "Authorization") == nil)
+
+        // Stop (slice 10): requester token, and the `stopped` state decodes.
+        let stopped = try await api.stopSession(sessionId)
+        #expect(stopped.state == .stopped)
+        #expect(transport.requests[4].url?.path() == "/sessions/\(sessionId)/stop")
+        #expect(transport.requests[4].value(forHTTPHeaderField: "Authorization") == "Bearer req.token")
     }
 
     @Test func timeoutBecomesNetworkError() async {

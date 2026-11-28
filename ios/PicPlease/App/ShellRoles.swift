@@ -55,7 +55,7 @@ extension RequesterSessionStore: RequesterShellRole {
         switch state {
         case .idle: .idle
         case .nobodyScanned, .summary, .failed: .leftover
-        case .creating, .showingQR, .claimed, .receiving, .stopping: .live
+        case .creating, .showingQR, .claimed, .receiving, .stopping, .stopped: .live
         }
     }
 

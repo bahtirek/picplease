@@ -78,7 +78,14 @@ public struct RealtimeClient: Sendable {
 
     /// Delay before reconnect attempt `attempt` (0 based), before jitter: 1, 2, 4 ... capped at 30.
     func backoff(_ attempt: Int) -> TimeInterval {
-        min(maxDelay, minDelay * pow(2, Double(min(attempt, 16))))
+        Self.backoff(attempt, min: minDelay, max: maxDelay)
+    }
+
+    /// The same schedule for other retries (the requester's stop call).
+    public static func backoff(_ attempt: Int, min minDelay: TimeInterval = 1, max maxDelay: TimeInterval = 30)
+        -> TimeInterval
+    {
+        Swift.min(maxDelay, minDelay * pow(2, Double(Swift.min(attempt, 16))))
     }
 
     private func run(_ out: AsyncStream<RealtimeEvent>.Continuation) async {
