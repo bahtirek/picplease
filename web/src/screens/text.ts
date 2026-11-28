@@ -3,7 +3,7 @@ export const TEXT = {
   introTitle: 'Could you take my photo?',
   introBody: "This page uses your camera to send a pic to their phone. It won't be saved on yours.",
   introStepShoot: 'Take a few photos',
-  introStepDone: 'Tap Done',
+  introStepDone: 'Tap Finish',
   introStepDeliver: 'Photos go to their phone',
   introStart: 'Start camera',
   introNote: 'Your browser will ask for camera access.',
