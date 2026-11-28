@@ -6,7 +6,7 @@ From the original spec unless marked.
 |---|---|
 | Requester Home | "Ask someone nearby" |
 | QR expired modal | "Nobody scanned" with a "Try again" button |
-| Stop sheet | Owner decision 2026-11-26, replaces the 2026-11-21 texts. A, the helper is uploading: "Stop the session? Pics are still uploading. You'll keep the ones already received." B, not uploading and some pics received: "Stop the session? You'll keep the pics already received." C, not uploading and none received: "Stop the session? No pics received yet." Buttons "Keep waiting" (the default, bold) and "Stop" in the normal style, not red: Stop deletes nothing |
+| Stop sheet | Owner decision 2026-11-26, replaces the 2026-11-21 texts. A, the helper is uploading: "Stop the session? Pics are still uploading. You'll keep the ones already received." B, not uploading and some pics received: "Stop the session?" (owner decision 2026-11-28, was "Stop the session? You'll keep the pics already received.") C, not uploading and none received: "Stop the session? No pics received yet." Buttons "Keep waiting" (the default, bold) and "Stop" in the normal style, not red: Stop deletes nothing |
 | Helper buffer full | "All 5 sending, one second…" |
 | Helper sending toast | "Sending…", brief, fades by itself |
 | Helper Wrap-up | "Thanks for helping! Still sending in the background." with "Done" |

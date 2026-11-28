@@ -9,7 +9,7 @@ object Wording {
     fun stopQuestion(text: StopSheetText) = when (text) {
         StopSheetText.STILL_UPLOADING ->
             "Stop the session? Pics are still uploading. You'll keep the ones already received."
-        StopSheetText.SOME_RECEIVED -> "Stop the session? You'll keep the pics already received."
+        StopSheetText.SOME_RECEIVED -> "Stop the session?"
         StopSheetText.NONE_RECEIVED -> "Stop the session? No pics received yet."
     }
     const val STOP = "Stop"

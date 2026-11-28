@@ -52,7 +52,7 @@ enum Wording {
     static func stopQuestion(_ text: StopSheetText) -> String {
         switch text {
         case .stillUploading: "Stop the session? Pics are still uploading. You'll keep the ones already received."
-        case .someReceived: "Stop the session? You'll keep the pics already received."
+        case .someReceived: "Stop the session?"
         case .noneReceived: "Stop the session? No pics received yet."
         }
     }
