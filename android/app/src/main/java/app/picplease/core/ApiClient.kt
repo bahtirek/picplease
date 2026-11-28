@@ -64,6 +64,10 @@ class ApiClient(
     override suspend fun createSession(): CreatedSession =
         call("POST", "sessions", auth = null, response = CreatedSession.serializer())
 
+    /** Stop receiving: the helper can send no more; photos already uploaded are still delivered. */
+    override suspend fun stopSession(sessionId: String): SessionStatus =
+        call("POST", "sessions/${seg(sessionId)}/stop", Role.REQUESTER, SessionStatus.serializer())
+
     override suspend fun revokeSession(sessionId: String): SessionStatus =
         call("POST", "sessions/${seg(sessionId)}/revoke", Role.REQUESTER, SessionStatus.serializer())
 
@@ -163,6 +167,7 @@ class ApiClient(
 interface RequesterApi {
     suspend fun createSession(): CreatedSession
     suspend fun getStatus(sessionId: String, role: Role): SessionStatus
+    suspend fun stopSession(sessionId: String): SessionStatus
     suspend fun revokeSession(sessionId: String): SessionStatus
     suspend fun listPending(sessionId: String): PendingPhotos
     suspend fun getDownloadUrl(photoId: String): DownloadUrl

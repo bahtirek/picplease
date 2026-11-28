@@ -92,7 +92,7 @@ class LifecycleWatcher(
                     Return.FINISHED
                 }
                 SessionState.FINISHED -> Return.FINISHED
-                SessionState.REVOKED, SessionState.EXPIRED, SessionState.CLOSED -> Return.GONE
+                SessionState.STOPPED, SessionState.REVOKED, SessionState.EXPIRED, SessionState.CLOSED -> Return.GONE
             }
         } catch (e: ApiException) {
             when (e.error) {
@@ -106,7 +106,7 @@ class LifecycleWatcher(
         fun map(state: SessionState): Return = when (state) {
             SessionState.PENDING, SessionState.CLAIMED -> Return.KEEP_SHOOTING
             SessionState.FINISHED -> Return.FINISHED
-            SessionState.REVOKED, SessionState.EXPIRED, SessionState.CLOSED -> Return.GONE
+            SessionState.STOPPED, SessionState.REVOKED, SessionState.EXPIRED, SessionState.CLOSED -> Return.GONE
         }
     }
 }

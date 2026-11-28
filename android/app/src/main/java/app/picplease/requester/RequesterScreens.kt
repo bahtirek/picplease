@@ -85,13 +85,14 @@ fun RequesterFlow(store: RequesterSessionStore, gallery: LocalGalleryStoring, sc
             confirmButton = { TextButton({ scope.launch { store.tryAgain() } }) { Text(Wording.TRY_AGAIN) } },
             dismissButton = { TextButton({ store.finishAndReset() }) { Text(Wording.CANCEL) } },
         )
-        RequesterState.Claimed, RequesterState.Receiving, RequesterState.Stopping -> ReceivingScreen(
-            model = store.receiving as? ReceivingViewModel,
-            stopping = s == RequesterState.Stopping,
-            moreOnTheWay = { store.receiving?.isMoreOnTheWay() ?: false },
-            stop = { scope.launch { store.stopReceiving() } },
-            scope = scope,
-        )
+        RequesterState.Claimed, RequesterState.Receiving, RequesterState.Stopping, RequesterState.Stopped ->
+            ReceivingScreen(
+                model = store.receiving as? ReceivingViewModel,
+                stopHidden = s == RequesterState.Stopping || s == RequesterState.Stopped,
+                stopSheetText = { store.receiving?.stopSheetText() ?: StopSheetText.STILL_UPLOADING },
+                stop = { scope.launch { store.stopReceiving() } },
+                scope = scope,
+            )
         is RequesterState.Summary -> {
             BackHandler { store.finishAndReset() }
             SummaryScreen(
@@ -166,12 +167,12 @@ fun QRScreen(qr: QRCode, cancel: () -> Unit) {
 
 private fun secondsUntil(instant: Instant) = Duration.between(Instant.now(), instant).seconds.coerceAtLeast(0).toInt()
 
-/** Claimed and Receiving. Stop is available at all times; Remove stays on each photo while this shows. */
+/** Claimed and Receiving. Stop shows until the traveler stops; Remove stays on each photo while this shows. */
 @Composable
 fun ReceivingScreen(
     model: ReceivingViewModel?,
-    stopping: Boolean,
-    moreOnTheWay: suspend () -> Boolean,
+    stopHidden: Boolean,
+    stopSheetText: suspend () -> StopSheetText,
     stop: () -> Unit,
     scope: CoroutineScope,
 ) {
@@ -207,18 +208,21 @@ fun ReceivingScreen(
                 Text(Wording.REMOVE_FAILED, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
             }
         }
-        OutlinedButton(
-            onClick = {
-                checking = true
-                local.launch {
-                    question = if (moreOnTheWay()) Wording.STOP_QUESTION else Wording.STOP_QUESTION_NOTHING_COMING
-                    checking = false
-                }
-            },
-            enabled = !stopping && !checking,
-        ) {
-            if (stopping || checking) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
-            else Text(Wording.STOP, color = MaterialTheme.colorScheme.error)
+        // Not red: Stop deletes nothing.
+        if (!stopHidden) {
+            OutlinedButton(
+                onClick = {
+                    checking = true
+                    local.launch {
+                        question = Wording.stopQuestion(stopSheetText())
+                        checking = false
+                    }
+                },
+                enabled = !checking,
+            ) {
+                if (checking) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                else Text(Wording.STOP)
+            }
         }
     }
 
@@ -235,8 +239,8 @@ fun ReceivingScreen(
 }
 
 /**
- * The Stop question as a bottom sheet, laid out like the iOS action sheet: the question as the title, a red
- * "Stop", then "Keep waiting" in bold as the default. Swiping the sheet away or tapping outside keeps waiting.
+ * The Stop question as a bottom sheet, laid out like the iOS action sheet: the question as the title, "Stop" in
+ * the normal style (it deletes nothing), then "Keep waiting" in bold as the default. Swiping the sheet away or tapping outside keeps waiting.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -252,7 +256,7 @@ private fun StopSheet(question: String, stop: () -> Unit, keepWaiting: () -> Uni
             )
             HorizontalDivider()
             TextButton(stop, Modifier.fillMaxWidth().height(56.dp)) {
-                Text(Wording.STOP, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.titleMedium)
+                Text(Wording.STOP, style = MaterialTheme.typography.titleMedium)
             }
             HorizontalDivider()
             TextButton(keepWaiting, Modifier.fillMaxWidth().height(56.dp)) {

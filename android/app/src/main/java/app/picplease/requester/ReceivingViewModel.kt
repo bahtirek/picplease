@@ -26,11 +26,33 @@ interface ReceivingControlling {
     fun apply(pending: List<PendingPhoto>)
     /** Fetches the pending list with `listPending` and queues it. */
     suspend fun syncPending()
-    /** Cancels downloads in progress, lets a photo already being saved finish, discards the rest. */
-    suspend fun stop()
-    /** For the Stop sheet: whether photos are still on the way (see ReceivingViewModel). */
-    suspend fun isMoreOnTheWay(): Boolean
+    /**
+     * The window closed: cancels downloads in progress, lets a photo already being saved finish, discards the
+     * rest. Stop does not call this (it cancels nothing).
+     */
+    suspend fun close()
+    /** Which question the Stop sheet asks (see ReceivingViewModel). */
+    suspend fun stopSheetText(): StopSheetText
     val savedCount: Int
+}
+
+/** The Stop sheet's question (owner decision 2026-11-26, docs/mobile/ui-wording.md). */
+enum class StopSheetText {
+    /** A: the helper is uploading. */
+    STILL_UPLOADING,
+    /** B: not uploading, some photos received in this session. */
+    SOME_RECEIVED,
+    /** C: not uploading, none received. */
+    NONE_RECEIVED;
+
+    companion object {
+        /** Photos waiting on the server or downloading here do not change the text. */
+        fun pick(uploading: Boolean, saved: Int): StopSheetText = when {
+            uploading -> STILL_UPLOADING
+            saved > 0 -> SOME_RECEIVED
+            else -> NONE_RECEIVED
+        }
+    }
 }
 
 /**
@@ -81,12 +103,12 @@ class ReceivingViewModel(
     private var worker: Job? = null
     internal var stage = Stage.IDLE
         private set
-    private var stopRequested = false
+    private var closed = false
 
     // ReceivingControlling
 
     override fun photoReady(photoId: String) {
-        if (stopRequested || photoId in known) return
+        if (closed || photoId in known) return
         known += photoId
         queue.addLast(photoId)
         if (worker?.isActive != true) worker = scope.launch { drain() }
@@ -105,13 +127,13 @@ class ReceivingViewModel(
         apply(list.photos)
     }
 
+    override suspend fun stopSheetText(): StopSheetText = StopSheetText.pick(isUploading(), savedCount)
+
     /**
-     * True while a photo is queued here, waiting on the server, or still being uploaded by the helper.
-     * Asks the server for at most `checkTimeoutMillis`; no answer counts as on the way. Photos the server
-     * lists are queued like a sync.
+     * True while the server counts a photo in `uploading` (URL issued, not confirmed). Asks for at most
+     * `checkTimeoutMillis`; no answer counts as uploading. Photos it lists are queued like a sync.
      */
-    override suspend fun isMoreOnTheWay(): Boolean {
-        if (queue.isNotEmpty()) return true
+    suspend fun isUploading(): Boolean {
         val list = withTimeoutOrNull(checkTimeoutMillis) {
             try {
                 api.listPending(sessionId)
@@ -120,11 +142,11 @@ class ReceivingViewModel(
             }
         } ?: return true
         apply(list.photos)
-        return list.photos.isNotEmpty() || list.uploading > 0
+        return list.uploading > 0
     }
 
-    override suspend fun stop() {
-        stopRequested = true
+    override suspend fun close() {
+        closed = true
         while (queue.size > 1) queue.removeLast()
         if (stage == Stage.DOWNLOADING) {
             worker?.cancel()
@@ -163,12 +185,12 @@ class ReceivingViewModel(
 
     private suspend fun drain() {
         try {
-            // stop() trims the queue to the photo in progress, so after it the loop ends.
+            // close() trims the queue to the photo in progress, so after it the loop ends.
             while (queue.isNotEmpty()) {
                 process(queue.first())
                 stage = Stage.IDLE
                 queue.removeFirstOrNull()
-                if (stopRequested) break
+                if (closed) break
             }
         } finally {
             stage = Stage.IDLE
@@ -191,7 +213,7 @@ class ReceivingViewModel(
                     if (error == ApiError.NOT_FOUND || error == ApiError.SESSION_GONE) return
                     attempt += 1
                     // Leave it pending on the server; the next sync fetches it again.
-                    if (attempt >= maxAttempts || stopRequested) {
+                    if (attempt >= maxAttempts || closed) {
                         known -= photoId
                         return
                     }
@@ -215,7 +237,7 @@ class ReceivingViewModel(
         try {
             currentCoroutineContext().ensureActive()
             if (!downloads.verify(file)) throw InvalidImage()
-            // From here on Stop lets the photo finish saving.
+            // From here on close() lets the photo finish saving.
             stage = Stage.SAVING
             val location = save(file, photoId)
             ledger.markSaved(photoId, sessionId, location)

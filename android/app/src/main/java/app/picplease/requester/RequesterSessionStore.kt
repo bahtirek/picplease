@@ -3,6 +3,7 @@ package app.picplease.requester
 import app.picplease.core.ApiError
 import app.picplease.core.ApiException
 import app.picplease.core.CreatedSession
+import app.picplease.core.RealtimeClient
 import app.picplease.core.RealtimeEvent
 import app.picplease.core.RequesterApi
 import app.picplease.core.Role
@@ -34,7 +35,10 @@ sealed interface RequesterState {
     data object NobodyScanned : RequesterState
     data object Claimed : RequesterState
     data object Receiving : RequesterState
+    /** The stop call is on its way; Stop is hidden. */
     data object Stopping : RequesterState
+    /** Stopped: still receiving what the helper already sent, Stop hidden, until the window closes. */
+    data object Stopped : RequesterState
     data class Summary(val received: Int) : RequesterState
     data class Failed(val error: ApiError) : RequesterState
 }
@@ -57,6 +61,7 @@ class RequesterSessionStore(
     private val realtime: () -> Flow<RealtimeEvent>,
     private val makeReceiving: (String) -> ReceivingControlling,
     private val now: () -> Instant = Instant::now,
+    private val stopPending: StopPending = InMemoryStopPending(),
 ) {
     private val _state = MutableStateFlow<RequesterState>(RequesterState.Idle)
     val state: StateFlow<RequesterState> = _state.asStateFlow()
@@ -75,6 +80,7 @@ class RequesterSessionStore(
 
     private var eventsJob: Job? = null
     private var countdownJob: Job? = null
+    private var stopRetryJob: Job? = null
 
     // Actions
 
@@ -126,21 +132,15 @@ class RequesterSessionStore(
     }
 
     /**
-     * Stop sheet confirmed: cancel downloads in progress, let saving finish, revoke (the server deletes
-     * photos not downloaded yet), then the summary.
+     * Stop sheet confirmed (owner decision 2026-11-26): call stop and cancel nothing. Downloads go on and photos
+     * already on the server are still fetched; the summary shows when the window closes.
      */
     suspend fun stopReceiving() {
         val id = sessionId
         if ((current != RequesterState.Claimed && current != RequesterState.Receiving) || id == null) return
         current = RequesterState.Stopping
-        receiving?.stop()
-        try {
-            api.revokeSession(id)
-        } catch (e: ApiException) {
-            // Revoked or gone already: the summary follows either way.
-        }
-        endSession()
-        current = RequesterState.Summary(receiving?.savedCount ?: 0)
+        stopPending.set(id)
+        sendStop(id, attempt = 0)
     }
 
     /** Summary → Done. */
@@ -163,11 +163,15 @@ class RequesterSessionStore(
             return // On a network error keep the token; the next launch tries again.
         }
         when (status.state) {
-            SessionState.CLAIMED, SessionState.FINISHED -> {
+            SessionState.CLAIMED, SessionState.FINISHED, SessionState.STOPPED -> {
                 sessionId = id
                 receiving = makeReceiving(id)
-                current = RequesterState.Claimed
+                val stopped = status.state == SessionState.STOPPED
+                val stopUnanswered = !stopped && stopPending.get() == id
+                if (stopped) stopPending.clear()
+                current = if (stopped || stopUnanswered) RequesterState.Stopped else RequesterState.Claimed
                 connect()
+                if (stopUnanswered) sendStop(id, attempt = 0)
             }
             SessionState.PENDING -> {
                 // The QR cannot be shown again (the link is not stored), so end it.
@@ -185,14 +189,23 @@ class RequesterSessionStore(
      * once and pushes for the next photo instead of waiting for a missed heartbeat.
      */
     fun enterBackground() {
-        if (!isLive || eventsJob == null) return
+        if (!isLive) return
+        // The stop is retried while the app is open, and again in the foreground.
+        stopRetryJob?.cancel()
+        stopRetryJob = null
+        if (eventsJob == null) return
         eventsJob?.cancel()
         eventsJob = null
     }
 
     /** Back in the foreground: reconnect. The snapshot after connecting brings photos sent meanwhile. */
     fun enterForeground() {
-        if (!isLive || eventsJob != null) return
+        if (!isLive) return
+        val id = sessionId
+        if (id != null && current == RequesterState.Stopped && stopRetryJob == null && stopPending.get() == id) {
+            scheduleStopRetry(id, attempt = 0, delaySeconds = 0.0)
+        }
+        if (eventsJob != null) return
         connect()
     }
 
@@ -209,7 +222,7 @@ class RequesterSessionStore(
                 is WireEvent.PhotoReady -> {
                     if (!isLive) return
                     countdownJob?.cancel()
-                    current = RequesterState.Receiving
+                    if (!isStopped) current = RequesterState.Receiving
                     receiving?.photoReady(wire.photoId)
                 }
                 WireEvent.SessionExpired -> if (current is RequesterState.ShowingQR) expire()
@@ -231,9 +244,18 @@ class RequesterSessionStore(
             SessionState.PENDING -> Unit
             SessionState.CLAIMED, SessionState.FINISHED -> {
                 countdownJob?.cancel()
-                if (current != RequesterState.Receiving) {
+                if (current != RequesterState.Receiving && !isStopped) {
                     current = if (pending.isEmpty()) RequesterState.Claimed else RequesterState.Receiving
                 }
+                receiving?.apply(pending)
+            }
+            SessionState.STOPPED -> {
+                // Also when the stop answer was lost: the server has it.
+                countdownJob?.cancel()
+                stopRetryJob?.cancel()
+                stopRetryJob = null
+                stopPending.clear()
+                current = RequesterState.Stopped
                 receiving?.apply(pending)
             }
             SessionState.EXPIRED -> if (current is RequesterState.ShowingQR) expire() else closeWindow()
@@ -246,8 +268,44 @@ class RequesterSessionStore(
     private val isLive: Boolean
         get() = current is RequesterState.ShowingQR || isReceiving
 
+    /** After the claim, until the summary. */
     private val isReceiving: Boolean
-        get() = current == RequesterState.Claimed || current == RequesterState.Receiving
+        get() = current == RequesterState.Claimed || current == RequesterState.Receiving || isStopped
+
+    private val isStopped: Boolean
+        get() = current == RequesterState.Stopping || current == RequesterState.Stopped
+
+    /**
+     * One stop call. No answer keeps Stop hidden and retries with the realtime backoff; an answer of `closed`, or
+     * a session already gone, goes to the summary.
+     */
+    private suspend fun sendStop(id: String, attempt: Int) {
+        val status = try {
+            api.stopSession(id)
+        } catch (e: ApiException) {
+            if (sessionId != id || !isStopped) return
+            when (e.error) {
+                ApiError.NETWORK, ApiError.SERVER, ApiError.RATE_LIMITED, ApiError.MALFORMED -> {
+                    current = RequesterState.Stopped
+                    scheduleStopRetry(id, attempt, RealtimeClient.backoff(attempt))
+                }
+                else -> closeWindow()
+            }
+            return
+        }
+        if (sessionId != id || !isStopped) return
+        stopPending.clear()
+        if (status.state == SessionState.CLOSED) closeWindow() else current = RequesterState.Stopped
+    }
+
+    private fun scheduleStopRetry(id: String, attempt: Int, delaySeconds: Double) {
+        stopRetryJob?.cancel()
+        stopRetryJob = scope.launch {
+            delay((delaySeconds * 1000).toLong())
+            stopRetryJob = null
+            sendStop(id, attempt + 1)
+        }
+    }
 
     private fun connect() {
         eventsJob?.cancel()
@@ -276,7 +334,7 @@ class RequesterSessionStore(
             }
             if (current !is RequesterState.ShowingQR) return
             when (status?.state) {
-                SessionState.CLAIMED, SessionState.FINISHED -> {
+                SessionState.CLAIMED, SessionState.FINISHED, SessionState.STOPPED -> {
                     current = RequesterState.Claimed
                     return
                 }
@@ -302,7 +360,7 @@ class RequesterSessionStore(
     }
 
     private suspend fun closeWindow() {
-        receiving?.stop()
+        receiving?.close()
         endSession()
         current = RequesterState.Summary(receiving?.savedCount ?: 0)
     }
@@ -313,10 +371,14 @@ class RequesterSessionStore(
         eventsJob = null
         countdownJob?.cancel()
         countdownJob = null
+        stopRetryJob?.cancel()
+        stopRetryJob = null
+        stopPending.clear()
         runCatching { tokens.clear(Role.REQUESTER) }
     }
 
     private fun clearStoredSession() {
+        stopPending.clear()
         runCatching { tokens.clear(Role.REQUESTER) }
         runCatching { ledger.clear() }
     }

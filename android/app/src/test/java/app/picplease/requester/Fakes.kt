@@ -27,6 +27,8 @@ class FakeRequesterApi : RequesterApi {
     var downloadFailures = 0
     var ackFailures = 0
     var ackError = ApiError.NETWORK
+    /** Answers for stop calls in order (a state, or an error); after the last, `stopped`. */
+    val stopResults = ArrayDeque<Any>()
 
     override suspend fun createSession(): CreatedSession {
         calls += "create"
@@ -39,6 +41,14 @@ class FakeRequesterApi : RequesterApi {
         calls += "status $sessionId"
         val state = statusState ?: throw ApiException(ApiError.NETWORK)
         return SessionStatus(sessionId, state, T0, T0.plusSeconds(600))
+    }
+
+    override suspend fun stopSession(sessionId: String): SessionStatus {
+        calls += "stop $sessionId"
+        return when (val next = stopResults.removeFirstOrNull() ?: SessionState.STOPPED) {
+            is ApiError -> throw ApiException(next)
+            else -> SessionStatus(sessionId, next as SessionState, T0, T0.plusSeconds(600))
+        }
     }
 
     override suspend fun revokeSession(sessionId: String): SessionStatus {
@@ -122,14 +132,13 @@ class FakeGallery : LocalGalleryStoring {
 /** Records what the store asks of the receiving side. */
 class FakeReceiving : ReceivingControlling {
     val ready = mutableListOf<String>()
-    var stopped = 0
+    var closed = 0
     override var savedCount = 0
-    var moreOnTheWay = false
     override fun photoReady(photoId: String) { ready += photoId }
     override fun apply(pending: List<PendingPhoto>) { pending.forEach { photoReady(it.photoId) } }
     override suspend fun syncPending() = Unit
-    override suspend fun stop() { stopped += 1 }
-    override suspend fun isMoreOnTheWay() = moreOnTheWay
+    override suspend fun close() { closed += 1 }
+    override suspend fun stopSheetText() = StopSheetText.NONE_RECEIVED
 }
 
 /**

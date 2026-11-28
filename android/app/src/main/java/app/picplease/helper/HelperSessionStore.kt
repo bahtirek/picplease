@@ -237,7 +237,8 @@ class HelperSessionStore(
                 sessionId = id
                 wrapUp()
             }
-            SessionState.PENDING, SessionState.EXPIRED, SessionState.REVOKED, SessionState.CLOSED -> forget(id)
+            SessionState.PENDING, SessionState.STOPPED, SessionState.EXPIRED, SessionState.REVOKED, SessionState.CLOSED ->
+                forget(id)
         }
     }
 
@@ -261,7 +262,7 @@ class HelperSessionStore(
         when (snapshot.session.state) {
             SessionState.PENDING, SessionState.CLAIMED -> Unit
             SessionState.FINISHED -> wrapUp()
-            SessionState.EXPIRED, SessionState.REVOKED, SessionState.CLOSED -> end()
+            SessionState.STOPPED, SessionState.EXPIRED, SessionState.REVOKED, SessionState.CLOSED -> end()
         }
     }
 

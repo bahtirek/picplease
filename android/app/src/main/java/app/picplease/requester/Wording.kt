@@ -6,8 +6,12 @@ import app.picplease.core.ApiError
 object Wording {
     const val NOBODY_SCANNED = "Nobody scanned"
     const val TRY_AGAIN = "Try again"
-    const val STOP_QUESTION = "Stop receiving? More pics are on the way."
-    const val STOP_QUESTION_NOTHING_COMING = "Stop receiving?"
+    fun stopQuestion(text: StopSheetText) = when (text) {
+        StopSheetText.STILL_UPLOADING ->
+            "Stop the session? Pics are still uploading. You'll keep the ones already received."
+        StopSheetText.SOME_RECEIVED -> "Stop the session? You'll keep the pics already received."
+        StopSheetText.NONE_RECEIVED -> "Stop the session? No pics received yet."
+    }
     const val STOP = "Stop"
     const val KEEP_WAITING = "Keep waiting"
     fun received(n: Int) = if (n == 1) "1 photo received" else "$n photos received"

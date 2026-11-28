@@ -25,6 +25,7 @@ import app.picplease.requester.DownloadService
 import app.picplease.requester.LocalGalleryStore
 import app.picplease.requester.PhotoLedger
 import app.picplease.requester.PhotoSaver
+import app.picplease.requester.PrefsStopPending
 import app.picplease.requester.PushRegistrar
 import app.picplease.requester.ReceivingViewModel
 import app.picplease.requester.RequesterSessionStore
@@ -68,6 +69,7 @@ class AppContainer(context: Context) {
         makeReceiving = { sessionId ->
             ReceivingViewModel(sessionId, api, downloads, saver, gallery, ledger, scope)
         },
+        stopPending = PrefsStopPending(app),
     )
 
     // Helper

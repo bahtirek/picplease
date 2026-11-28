@@ -2,6 +2,7 @@ package app.picplease.requester
 
 import app.picplease.core.ApiError
 import app.picplease.core.MemoryTokenStore
+import app.picplease.core.RealtimeClient
 import app.picplease.core.RealtimeEvent
 import app.picplease.core.Role
 import app.picplease.core.SessionState
@@ -19,6 +20,7 @@ import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -36,6 +38,7 @@ class RequesterSessionStoreTest {
     private val channels = mutableListOf<Channel<RealtimeEvent>>()
     private var closedConnections = 0
     private val receivings = mutableListOf<FakeReceiving>()
+    private val stopPending = InMemoryStopPending()
 
     private fun TestScope.store() = RequesterSessionStore(
         api = api,
@@ -49,6 +52,7 @@ class RequesterSessionStoreTest {
         },
         makeReceiving = { FakeReceiving().also { receivings += it } },
         now = { T0.plusMillis(testScheduler.currentTime) },
+        stopPending = stopPending,
     )
 
     private fun TestScope.send(event: WireEvent) {
@@ -134,18 +138,83 @@ class RequesterSessionStoreTest {
         assertEquals(2, channels.size)
     }
 
-    @Test fun stopToSummaryAndTokenCleared() = runTest {
+    @Test fun stopCallsStopStaysOnReceivingThenSummaryOnWindowClosed() = runTest {
         val store = asking()
         send(WireEvent.SessionClaimed)
         send(WireEvent.PhotoReady("p1"))
-        receivings.single().savedCount = 3
         store.stopReceiving()
+        assertTrue(api.calls.contains("stop s1"))
+        assertFalse(api.calls.contains("revoke s1"))
+        assertEquals(RequesterState.Stopped, store.state.value) // Receiving with Stop hidden.
+        val fake = receivings.single()
+        assertEquals(0, fake.closed) // Nothing cancelled.
+        assertEquals("s1.token", tokens.load(Role.REQUESTER))
+
+        // Photos the helper already sent still arrive; the state stays stopped.
+        send(WireEvent.PhotoReady("p2"))
+        send(snapshot(SessionState.STOPPED, "p3"))
+        assertEquals(RequesterState.Stopped, store.state.value)
+        assertEquals(listOf("p1", "p2", "p3"), fake.ready)
+        store.stopReceiving()
+        assertEquals(1, api.calls.count { it.startsWith("stop") }) // Stop is hidden; a second tap does nothing.
+
+        fake.savedCount = 3
+        send(WireEvent.WindowClosed(3))
         assertEquals(RequesterState.Summary(3), store.state.value)
-        assertEquals(1, receivings.single().stopped)
-        assertTrue(api.calls.contains("revoke s1"))
         assertNull(tokens.load(Role.REQUESTER))
         store.finishAndReset()
         assertEquals(RequesterState.Idle, store.state.value)
+    }
+
+    @Test fun cancelOnQRScreenRevokes() = runTest {
+        val store = asking()
+        store.cancelAsking()
+        assertTrue(api.calls.contains("revoke s1"))
+        assertFalse(api.calls.contains("stop s1"))
+        assertEquals(RequesterState.Idle, store.state.value)
+        assertNull(tokens.load(Role.REQUESTER))
+    }
+
+    @Test fun restoreInStoppedResumesReceivingWithStopHidden() = runTest {
+        tokens.save("s1.tok", Role.REQUESTER)
+        api.statusState = SessionState.STOPPED
+        val store = store()
+        store.restore()
+        runCurrent()
+        assertEquals(RequesterState.Stopped, store.state.value)
+        send(snapshot(SessionState.STOPPED, "p7"))
+        assertEquals(listOf("p7"), receivings.single().ready)
+        assertEquals(RequesterState.Stopped, store.state.value)
+        assertFalse(api.calls.any { it.startsWith("stop") })
+
+        // A stop that got no answer before the app was killed is sent again on restore.
+        tokens.save("s2.tok", Role.REQUESTER)
+        stopPending.set("s2")
+        api.statusState = SessionState.CLAIMED
+        val other = store()
+        other.restore()
+        assertTrue(api.calls.contains("stop s2"))
+        assertEquals(RequesterState.Stopped, other.state.value)
+        assertNull(stopPending.get())
+    }
+
+    @Test fun stopAnsweredClosedGoesToSummary() = runTest {
+        val store = asking()
+        send(WireEvent.SessionClaimed)
+        // No answer first: Stop stays hidden and the call is retried with the realtime backoff.
+        api.stopResults += ApiError.NETWORK
+        api.stopResults += SessionState.CLOSED
+        store.stopReceiving()
+        assertEquals(RequesterState.Stopped, store.state.value)
+        advanceTimeBy((RealtimeClient.backoff(0) * 1000).toLong() - 1)
+        runCurrent()
+        assertEquals(1, api.calls.count { it == "stop s1" })
+        advanceTimeBy(2)
+        runCurrent()
+        assertEquals(2, api.calls.count { it == "stop s1" })
+        assertEquals(RequesterState.Summary(0), store.state.value)
+        assertEquals(1, receivings.single().closed)
+        assertNull(tokens.load(Role.REQUESTER))
     }
 
     @Test fun windowClosedToSummary() = runTest {

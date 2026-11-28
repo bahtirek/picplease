@@ -5,7 +5,9 @@ import app.picplease.core.SessionState
 import java.io.File
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -118,19 +120,69 @@ class ReceivingViewModelTest {
         assertFalse(model.ui.value.removeFailed)
     }
 
-    @Test fun stopCancelsDownloadsLetsSavingFinishAndDiscardsTheRest() = runTest {
-        // A download in progress is cancelled; nothing is saved.
+    @Test fun stopCancelsNothing() = runTest {
+        // The real model behind a store: Stop mid-download lets it finish, and photos left on the server are
+        // still fetched, saved and acknowledged.
+        downloads.delayMillis = 1_000
+        var model: ReceivingViewModel? = null
+        val work = workScope()
+        val events = kotlinx.coroutines.channels.Channel<app.picplease.core.RealtimeEvent>(
+            kotlinx.coroutines.channels.Channel.UNLIMITED,
+        )
+        val store = RequesterSessionStore(
+            api = api,
+            tokens = app.picplease.core.MemoryTokenStore(),
+            push = {},
+            ledger = ledger,
+            scope = work,
+            realtime = { kotlinx.coroutines.flow.flow { for (e in events) emit(e) } },
+            makeReceiving = { id ->
+                ReceivingViewModel(id, api, downloads, saver, gallery, ledger, work).also { model = it }
+            },
+            now = { app.picplease.core.T0 },
+        )
+        store.startAsking()
+        store.handleEvent(app.picplease.core.RealtimeEvent.Message(app.picplease.core.WireEvent.PhotoReady("p1")))
+        store.handleEvent(app.picplease.core.RealtimeEvent.Message(app.picplease.core.WireEvent.PhotoReady("p2")))
+        runCurrent()
+        assertEquals(ReceivingViewModel.Stage.DOWNLOADING, model?.stage)
+
+        store.stopReceiving()
+        assertEquals(RequesterState.Stopped, store.state.value)
+        advanceTimeBy(5_000)
+        runCurrent()
+        assertEquals(0, downloads.cancelled)
+        assertEquals(PhotoLedger.Status.ACKNOWLEDGED, ledger.status("p1"))
+        assertEquals(PhotoLedger.Status.ACKNOWLEDGED, ledger.status("p2"))
+
+        // One still on the server after Stop.
+        store.applySnapshot(
+            app.picplease.core.WireEvent.SnapshotData(
+                app.picplease.core.Role.REQUESTER,
+                app.picplease.core.sessionStatus("s1", SessionState.STOPPED),
+                listOf(pendingPhoto("p3")),
+            ),
+        )
+        advanceTimeBy(5_000)
+        runCurrent()
+        assertEquals(PhotoLedger.Status.ACKNOWLEDGED, ledger.status("p3"))
+        assertEquals(3, model?.savedCount)
+        assertEquals(RequesterState.Stopped, store.state.value)
+        work.cancel()
+    }
+
+    /** Not in the test list: the window closing mid-download cancels it, and a photo mid-save finishes. */
+    @Test fun closeCancelsDownloadsLetsSavingFinishAndDiscardsTheRest() = runTest {
         downloads.delayMillis = 1_000
         val downloading = model()
         downloading.photoReady("p1")
         downloading.photoReady("p2")
         runCurrent()
-        launch { downloading.stop() }
+        launch { downloading.close() }
         advanceUntilIdle()
         assertEquals(1, downloads.cancelled)
         assertEquals(listOf("url p1", "download p1"), api.calls)
 
-        // A photo being saved finishes and is acknowledged; the rest is discarded.
         api.calls.clear()
         downloads.delayMillis = 0
         saver.delayMillis = 1_000
@@ -139,7 +191,7 @@ class ReceivingViewModelTest {
         saving.photoReady("p4")
         runCurrent()
         assertEquals(ReceivingViewModel.Stage.SAVING, saving.stage)
-        launch { saving.stop() }
+        launch { saving.close() }
         advanceUntilIdle()
         assertEquals(listOf("url p3", "download p3", "save", "ack p3"), api.calls)
         assertEquals(1, saving.savedCount)
@@ -148,28 +200,46 @@ class ReceivingViewModelTest {
         assertFalse(api.calls.contains("url p5"))
     }
 
-    @Test fun moreOnTheWayOnlyWhenSomethingIsComing() = runTest {
+    @Test fun uploadingOnlyWhenServerCountsOne() = runTest {
         val model = model()
         api.pending = PendingPhotos(SessionState.CLAIMED, emptyList(), uploading = 0)
-        assertFalse(model.isMoreOnTheWay())
+        assertFalse(model.isUploading())
         api.pending = PendingPhotos(SessionState.CLAIMED, emptyList(), uploading = 1)
-        assertTrue(model.isMoreOnTheWay())
+        assertTrue(model.isUploading())
+        // Waiting on the server is not uploading; it still gets downloaded.
         api.pending = PendingPhotos(SessionState.CLAIMED, listOf(pendingPhoto("p1")), uploading = 0)
-        assertTrue(model.isMoreOnTheWay())
-        // Listed photos are queued, so the next ask answers from the queue.
-        api.calls.clear()
-        assertTrue(model.isMoreOnTheWay())
-        assertFalse(api.calls.contains("list"))
+        downloads.delayMillis = 1_000
+        assertFalse(model.isUploading())
+        runCurrent()
+        // Downloading here is not uploading either.
+        assertEquals(ReceivingViewModel.Stage.DOWNLOADING, model.stage)
+        api.pending = PendingPhotos(SessionState.CLAIMED, emptyList(), uploading = 0)
+        assertFalse(model.isUploading())
         advanceUntilIdle()
         assertEquals(PhotoLedger.Status.ACKNOWLEDGED, ledger.status("p1"))
     }
 
-    @Test fun moreOnTheWayWhenServerDoesNotAnswer() = runTest {
+    @Test fun noAnswerCountsAsUploading() = runTest {
         val model = model()
         api.listDelayMillis = 10_000
         val started = testScheduler.currentTime
-        assertTrue(model.isMoreOnTheWay())
+        assertTrue(model.isUploading())
         assertEquals(3_000, testScheduler.currentTime - started)
+    }
+
+    @Test fun sheetTextFromUploadingAndSavedCount() = runTest {
+        assertEquals(StopSheetText.STILL_UPLOADING, StopSheetText.pick(uploading = true, saved = 0))
+        assertEquals(StopSheetText.STILL_UPLOADING, StopSheetText.pick(uploading = true, saved = 2))
+        assertEquals(StopSheetText.SOME_RECEIVED, StopSheetText.pick(uploading = false, saved = 2))
+        assertEquals(StopSheetText.NONE_RECEIVED, StopSheetText.pick(uploading = false, saved = 0))
+
+        val model = model()
+        assertEquals(StopSheetText.NONE_RECEIVED, model.stopSheetText())
+        model.photoReady("p1")
+        advanceUntilIdle()
+        assertEquals(StopSheetText.SOME_RECEIVED, model.stopSheetText())
+        api.pending = PendingPhotos(SessionState.CLAIMED, emptyList(), uploading = 2)
+        assertEquals(StopSheetText.STILL_UPLOADING, model.stopSheetText())
     }
 
     /** Not in the test list: an owner report (after a restart in the background, Receiving showed only new photos). */

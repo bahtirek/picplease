@@ -96,7 +96,7 @@ class RealtimeClient(
     }
 
     /** Delay before reconnect attempt `attempt` (0 based), before jitter: 1, 2, 4 ... capped at 30. */
-    fun backoff(attempt: Int): Double = min(maxDelay, minDelay * 2.0.pow(min(attempt, 16)))
+    fun backoff(attempt: Int): Double = backoff(attempt, minDelay, maxDelay)
 
     /** Runs one connection until it ends. Returns the close code, or null for any other failure. */
     private suspend fun ProducerScope<RealtimeEvent>.runConnection(
@@ -144,6 +144,10 @@ class RealtimeClient(
 
     companion object {
         const val SESSION_GONE_CLOSE_CODE = 4410
+
+        /** The same schedule for other retries (the requester's stop call), in seconds. */
+        fun backoff(attempt: Int, minDelay: Double = 1.0, maxDelay: Double = 30.0): Double =
+            min(maxDelay, minDelay * 2.0.pow(min(attempt, 16)))
     }
 }
 

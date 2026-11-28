@@ -73,7 +73,7 @@ class RequesterRole(private val store: RequesterSessionStore) : RequesterShellRo
             RequesterState.Idle -> RoleActivity.IDLE
             RequesterState.NobodyScanned, is RequesterState.Summary, is RequesterState.Failed -> RoleActivity.LEFTOVER
             RequesterState.Creating, is RequesterState.ShowingQR, RequesterState.Claimed, RequesterState.Receiving,
-            RequesterState.Stopping -> RoleActivity.LIVE
+            RequesterState.Stopping, RequesterState.Stopped -> RoleActivity.LIVE
         }
     override val sessionId: String? get() = store.sessionId
 

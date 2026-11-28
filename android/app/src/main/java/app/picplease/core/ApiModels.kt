@@ -26,6 +26,7 @@ enum class SessionState {
     @SerialName("pending") PENDING,
     @SerialName("claimed") CLAIMED,
     @SerialName("finished") FINISHED,
+    @SerialName("stopped") STOPPED,
     @SerialName("revoked") REVOKED,
     @SerialName("expired") EXPIRED,
     @SerialName("closed") CLOSED,
@@ -74,6 +75,8 @@ data class SessionStatus(
     @Serializable(InstantSerializer::class) val finishedAt: Instant? = null,
     @Serializable(InstantSerializer::class) val closedAt: Instant? = null,
     @Serializable(InstantSerializer::class) val revokedAt: Instant? = null,
+    /** Set once the requester stopped (backend slice 10). */
+    @Serializable(InstantSerializer::class) val stoppedAt: Instant? = null,
 )
 
 @Serializable

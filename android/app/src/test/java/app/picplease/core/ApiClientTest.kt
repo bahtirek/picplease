@@ -61,6 +61,12 @@ class ApiClientTest {
         assertEquals("Bearer s1.helper-secret", transport.requests[1].headers["Authorization"])
         assertNull(transport.requests[2].headers["Authorization"])
         assertEquals("""{"secret":"pairing"}""", transport.requests[2].body)
+
+        // Stop (slice 10): requester token, and the `stopped` state decodes.
+        transport.answer(200, statusJson(state = "stopped"))
+        assertEquals(SessionState.STOPPED, api.stopSession("s1").state)
+        assertEquals("https://api.picplease.app/sessions/s1/stop", transport.requests[3].url)
+        assertEquals("Bearer s1.requester-secret", transport.requests[3].headers["Authorization"])
     }
 
     @Test fun timeoutBecomesNetworkError() = runTest {
