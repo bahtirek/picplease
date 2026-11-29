@@ -452,6 +452,7 @@ p {
   width: 100%;
   min-height: 60px;
   font-size: 1.25rem;
+  margin-top: auto;
 }
 
 .intro-button-icon {
