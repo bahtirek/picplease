@@ -330,13 +330,14 @@ p {
   left: -8px;
   display: grid;
   place-items: center;
-  width: 34px;
-  height: 34px;
+  width: 24px;
+  height: 24px;
   border: 3px solid var(--card);
   border-radius: 50%;
-  background: var(--fg);
+  background: var(--brand);
   color: var(--bg);
-  font-weight: 800;
+  font-weight: 600;
+  font-size: 14px;
 }
 
 .tile-peach {
