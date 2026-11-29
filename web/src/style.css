@@ -277,24 +277,6 @@ p {
   margin-top: -4px;
 }
 
-.intro-reassure {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: -6px;
-  color: var(--muted);
-}
-
-.intro-lock {
-  flex: none;
-  width: 18px;
-  height: 18px;
-  fill: none;
-  stroke: var(--green);
-  stroke-width: 2.2;
-  stroke-linecap: round;
-}
-
 .intro-steps {
   display: flex;
   flex-direction: column;
@@ -335,8 +317,8 @@ p {
 .intro-pic {
   position: relative;
   flex: none;
-  width: 104px;
-  height: 104px;
+  width: 84px;
+  height: 84px;
   border-radius: 20px;
 }
 

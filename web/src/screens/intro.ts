@@ -69,10 +69,6 @@ const DELIVER: Shape[] = [
   ['circle', { cx: '88', cy: '77', r: '10', class: 'p-green p-ring' }],
   ['path', { d: 'M83 77l3.5 3.5 6-6.5', class: 'p-line-light' }],
 ];
-const LOCK: Shape[] = [
-  ['rect', { x: '5', y: '11', width: '14', height: '10', rx: '2' }],
-  ['path', { d: 'M8 11V8a4 4 0 0 1 8 0v3' }],
-];
 const CAMERA: Shape[] = [
   ['rect', { x: '2.5', y: '7', width: '19', height: '14', rx: '3' }],
   ['path', { d: 'M8 7l1.5-3h5L16 7' }],
@@ -139,7 +135,6 @@ export const intro: ScreenFactory = (_state, { flow }) => {
       ),
       h('h1', { text: TEXT.introTitle }),
       h('p', { className: 'intro-body', text: TEXT.introBody }),
-      h('p', { className: 'intro-reassure' }, picture(LOCK, 'intro-lock', 24), TEXT.introNoSignUp),
       h(
         'ol',
         { className: 'intro-steps' },

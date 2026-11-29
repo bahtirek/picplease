@@ -89,7 +89,6 @@ describe('screens', () => {
     const { container } = mount({ screen: 'intro', session: null });
     expect(container.querySelector('h1')?.textContent).toBe(TEXT.introTitle);
     expect(text(container)).toContain(TEXT.introBody);
-    expect(text(container)).toContain(TEXT.introNoSignUp);
     const steps = [...container.querySelectorAll('ol > li')];
     expect(steps.map(text)).toEqual([
       TEXT.introStepShoot,

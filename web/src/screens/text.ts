@@ -3,7 +3,6 @@ export const TEXT = {
   introTitle: 'Thanks for helping!',
   introBody:
     "This page uses your camera to take a pic and send it to the other phone. The pic won't be saved on your phone.",
-  introNoSignUp: 'No app. No sign-up.',
   introStepShoot: 'Take a few photos',
   introStepDone: 'Tap Finish',
   introStepDeliver: 'Photos go to their phone',
