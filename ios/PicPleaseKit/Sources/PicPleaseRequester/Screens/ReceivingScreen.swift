@@ -46,11 +46,52 @@ struct ReceivingScreen: View {
         }
         .padding()
         .overlay { if checking { ProgressView() } }
-        .confirmationDialog(question, isPresented: $confirmStop, titleVisibility: .visible) {
-            Button(Wording.stop, action: stop)
-            // The default, shown bold.
-            Button(Wording.keepWaiting, role: .cancel) {}
+        // Our own sheet, not a confirmation dialog (on iOS 26 it shows as a popover that drops the cancel
+        // button) or an alert (two buttons always side by side). Swiping it down keeps waiting.
+        .sheet(isPresented: $confirmStop) {
+            StopSheet(
+                question: question,
+                stop: {
+                    confirmStop = false
+                    stop()
+                },
+                keepWaiting: { confirmStop = false })
         }
+    }
+}
+
+/// The Stop question, laid out like Android's: the question, "Stop" in the normal style (it deletes
+/// nothing), then "Keep waiting" in bold as the default, stacked.
+struct StopSheet: View {
+    let question: String
+    let stop: () -> Void
+    let keepWaiting: () -> Void
+
+    @State private var height: CGFloat = 220
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Text(question)
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, 24)
+                .padding(.top, 24)
+                .padding(.bottom, 16)
+            Divider()
+            Button(action: stop) {
+                Text(Wording.stop).font(.title3).frame(maxWidth: .infinity, minHeight: 56)
+            }
+            Divider()
+            Button(action: keepWaiting) {
+                Text(Wording.keepWaiting).font(.title3.bold()).frame(maxWidth: .infinity, minHeight: 56)
+            }
+        }
+        .padding(.bottom, 8)
+        .onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { height = $0 }
+        .presentationDetents([.height(height)])
+        .presentationDragIndicator(.hidden)
     }
 }
 
