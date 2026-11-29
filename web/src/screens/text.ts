@@ -1,10 +1,13 @@
 /** Every string the page shows, from docs/mobile/ui-wording.md. Do not add text elsewhere. */
 export const TEXT = {
-  introTitle: 'Could you take my photo?',
-  introBody: "This page uses your camera to send a pic to their phone. It won't be saved on yours.",
+  introTitle: 'Thanks for helping!',
+  introBody:
+    "This page uses your camera to take a pic and send it to the other phone. The pic won't be saved on your phone.",
+  introNoSignUp: 'No app. No sign-up.',
   introStepShoot: 'Take a few photos',
   introStepDone: 'Tap Finish',
   introStepDeliver: 'Photos go to their phone',
+  introStepDeliverNote: 'Nothing is saved on yours.',
   introStart: 'Start camera',
   introNote: 'Your browser will ask for camera access.',
   allowCameraBody: 'To take their photos, PicPlease needs your camera.',
