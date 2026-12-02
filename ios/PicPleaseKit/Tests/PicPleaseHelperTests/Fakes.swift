@@ -29,6 +29,11 @@ final class FakeHelperAPI: HelperAPI, @unchecked Sendable {
     var issueGate: SleepGate?
     /// When set, requestFinish waits on this gate first.
     var finishGate: SleepGate?
+    /// The session the stored helper token belongs to. When set, issueUploadUrl for any other
+    /// session is refused with UNAUTHORIZED, like the server's guard (token session != route id).
+    var tokenSession: String?
+    /// The session of every issueUploadUrl call, in order.
+    private(set) var issuedFor: [String] = []
 
     init(log: EventLog) { self.log = log }
 
@@ -57,7 +62,9 @@ final class FakeHelperAPI: HelperAPI, @unchecked Sendable {
 
     func issueUploadUrl(_ sessionId: String) async throws(ApiError) -> UploadTicket {
         log.add("issue")
+        lock.withLock { issuedFor.append(sessionId) }
         if let issueGate { try? await issueGate.sleep(0) }
+        if let tokenSession, tokenSession != sessionId { throw .unauthorized }
         try check("issue")
         let id = lock.withLock {
             photoCounter += 1

@@ -190,4 +190,55 @@ import Testing
         h.queue.update(running)
         #expect(h.coordinator.counts.sent == 0)
     }
+
+    /// Not in the test list (owner question 2026-12-01): a photo left from an earlier session is
+    /// never sent to the current one. Its URL is asked for its own session, which the server refuses
+    /// with the current token; the photo is discarded and its file deleted.
+    @Test func leftoverFromEarlierSessionIsRefusedAndDeleted() async {
+        h.api.tokenSession = "s1"
+        var gone: [String] = []
+        h.coordinator.onSessionGone = { gone.append($0) }
+        // Handed off in session s0 before the app was swiped away; its URL expired.
+        var left = UploadJob(sessionId: "s0", createdAt: Samples.date)
+        left.status = .uploading
+        left.fileName = "\(left.id).jpg"
+        left.urlsIssued = 1
+        left.ticket = .init(
+            photoId: "p0", url: URL(string: "https://r2.test/p0")!, headers: [:],
+            expiresAt: Samples.date.addingTimeInterval(-1))
+        let file = h.directory.appending(path: left.fileName!)
+        try? Data("jpeg".utf8).write(to: file)
+        h.jobStore.insert(left)
+
+        await h.coordinator.recover()
+        #expect(await eventually { gone == ["s0"] })
+        #expect(h.api.issuedFor == ["s0"])
+        #expect(h.log.count("put") == 0)
+        #expect(h.queue.find(left.id)?.status == .discarded)
+        #expect(!FileManager.default.fileExists(atPath: file.path()))
+        // The current session goes on and its photos use its own session.
+        #expect(h.coordinator.submit(Data("raw".utf8)))
+        #expect(await eventually { h.log.count("put") == 1 })
+        #expect(h.api.issuedFor == ["s0", "s1"])
+    }
+
+    /// Not in the test list: a photo from an earlier session that reached the bucket before the app
+    /// was swiped away is confirmed with the current token; the server answers NOT_FOUND (the photo
+    /// is not in that session), so it is never delivered there and its file is deleted.
+    @Test func leftoverUploadedFromEarlierSessionIsNotConfirmedHere() async {
+        var left = UploadJob(sessionId: "s0", createdAt: Samples.date)
+        left.status = .uploaded
+        left.fileName = "\(left.id).jpg"
+        left.ticket = .init(
+            photoId: "p9", url: URL(string: "https://r2.test/p9")!, headers: [:], expiresAt: Samples.date)
+        let file = h.directory.appending(path: left.fileName!)
+        try? Data("jpeg".utf8).write(to: file)
+        h.jobStore.insert(left)
+        h.api.fail("confirm", with: .notFound)
+
+        await h.coordinator.recover()
+        #expect(await eventually { h.queue.find(left.id)?.status == .failed })
+        #expect(h.log.items == ["confirm p9"])
+        #expect(!FileManager.default.fileExists(atPath: file.path()))
+    }
 }

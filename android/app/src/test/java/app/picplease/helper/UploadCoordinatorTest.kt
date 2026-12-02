@@ -17,6 +17,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import java.io.File
 
 /** docs/mobile/tests.md, UploadCoordinator (10). */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -231,5 +232,60 @@ class UploadCoordinatorTest {
         // When it finishes, it does not count for the new session either.
         h.queue.update(h.queue.find("old3")!!.copy(status = UploadJob.Status.DONE, fileName = null))
         assertEquals(0, h.coordinator.counts.value.sent)
+    }
+
+    /**
+     * Not in the test list (owner question 2026-12-01): a photo left from an earlier session is never
+     * sent to the current one. Its URL is asked for its own session, which the server refuses with the
+     * current token; the photo is discarded and its file deleted.
+     */
+    @Test fun leftoverFromEarlierSessionIsRefusedAndDeleted() = runTest {
+        val h = harness()
+        h.api.tokenSession = "s1"
+        val gone = mutableListOf<String>()
+        h.coordinator.onSessionGone = { gone += it }
+        // Handed off in session s0 before a force stop; its URL expired.
+        h.storedJob(
+            UploadJob(
+                id = "old", sessionId = "s0", status = UploadJob.Status.UPLOADING, fileName = "old.jpg",
+                ticket = UploadJob.Ticket("p0", "https://r2.test/p0", emptyMap(), T0.minusSeconds(1)),
+                urlsIssued = 1, createdAt = T0,
+            ),
+        )
+
+        h.coordinator.recover()
+        runCurrent()
+        assertEquals(listOf("s0"), gone)
+        assertEquals(listOf("s0"), h.api.issuedFor)
+        assertEquals(0, h.log.count("put"))
+        assertEquals(UploadJob.Status.DISCARDED, h.queue.find("old")?.status)
+        assertFalse(File(h.directory, "old.jpg").exists())
+        // The current session goes on and its photos use its own session.
+        assertTrue(h.coordinator.submit(Samples.RAW))
+        runCurrent()
+        assertEquals(1, h.log.count("put"))
+        assertEquals(listOf("s0", "s1"), h.api.issuedFor)
+    }
+
+    /**
+     * Not in the test list: a photo from an earlier session that reached the bucket before a force stop
+     * is confirmed with the current token; the server answers NOT_FOUND (the photo is not in that
+     * session), so it is never delivered there and its file is deleted.
+     */
+    @Test fun leftoverUploadedFromEarlierSessionIsNotConfirmedHere() = runTest {
+        val h = harness()
+        h.storedJob(
+            UploadJob(
+                id = "old", sessionId = "s0", status = UploadJob.Status.UPLOADED, fileName = "old.jpg",
+                ticket = UploadJob.Ticket("p9", "https://r2.test/p9", emptyMap(), T0), urlsIssued = 1, createdAt = T0,
+            ),
+        )
+        h.api.fail("confirm", ApiError.NOT_FOUND)
+
+        h.coordinator.recover()
+        runCurrent()
+        assertEquals(UploadJob.Status.FAILED, h.queue.find("old")?.status)
+        assertEquals(listOf("confirm p9"), h.log.items)
+        assertFalse(File(h.directory, "old.jpg").exists())
     }
 }

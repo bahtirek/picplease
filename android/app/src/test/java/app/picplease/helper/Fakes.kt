@@ -46,6 +46,13 @@ class FakeHelperApi(private val log: EventLog) : HelperApi {
     var issueGate: CompletableDeferred<Unit>? = null
     /** When set, requestFinish waits for it first. */
     var finishGate: CompletableDeferred<Unit>? = null
+    /**
+     * The session the stored helper token belongs to. When set, issueUploadUrl for any other session
+     * is refused with UNAUTHORIZED, like the server's guard (token session != route id).
+     */
+    var tokenSession: String? = null
+    /** The session of every issueUploadUrl call, in order. */
+    val issuedFor = mutableListOf<String>()
 
     fun fail(call: String, vararg errors: ApiError) {
         failures.getOrPut(call) { ArrayDeque() }.addAll(errors)
@@ -69,7 +76,9 @@ class FakeHelperApi(private val log: EventLog) : HelperApi {
 
     override suspend fun issueUploadUrl(sessionId: String): UploadTicket {
         log.add("issue")
+        issuedFor += sessionId
         issueGate?.await()
+        tokenSession?.let { if (it != sessionId) throw ApiException(ApiError.UNAUTHORIZED) }
         check("issue")
         val id = "p${++photoCounter}"
         log.add("issued $id")
