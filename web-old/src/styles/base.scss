@@ -1,0 +1,12 @@
+// Shared by both flows. A2 brings today's src/style.css rules here and into helper.scss.
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+}

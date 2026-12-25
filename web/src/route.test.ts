@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { HistoryLike, LocationLike } from './linkParser';
+import type { HistoryLike, LocationLike } from './helper/linkParser';
 import { pickRoute, startApp, type FlowLoaders } from './route';
 
 const ID = '0f8fad5b-d9cb-469f-a165-70867728950e';

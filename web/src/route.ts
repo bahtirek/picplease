@@ -3,7 +3,12 @@
  * flows"). For a session link the secret is read and the fragment cleared before the helper flow
  * is loaded, so the secret is never visible while a chunk downloads.
  */
-import { readLink, type HistoryLike, type LocationLike, type ParsedLink } from './linkParser';
+import {
+  readLink,
+  type HistoryLike,
+  type LocationLike,
+  type ParsedLink,
+} from './helper/linkParser';
 
 export type Route = { flow: 'helper'; link: ParsedLink } | { flow: 'traveler' };
 

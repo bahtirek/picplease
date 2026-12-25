@@ -1,7 +1,7 @@
 /** Helper flow entry (lazy chunk). Placeholder until slice A2 moves the helper page here. */
 import { ChangeDetectionStrategy, Component, provideZonelessChangeDetection } from '@angular/core';
 import { bootstrapApplication } from '@angular/platform-browser';
-import type { ParsedLink } from '../linkParser';
+import type { ParsedLink } from './linkParser';
 
 @Component({
   selector: 'pic-app',

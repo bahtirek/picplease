@@ -1,6 +1,6 @@
 # Web: plan for Angular, the traveler flow and /ask
 
-Status: plan, owner-approved 2026-12-24. A1 done 2026-12-24 (scaffold, placeholder flows; the built page is not deployable until A2 and A6). Until a slice below is done, the other docs/web files describe the page as it is today (plain DOM helper page). Each slice updates the docs it changes. Values marked (proposed) can still change; ask before deciding them.
+Status: plan, owner-approved 2026-12-24. A1 done 2026-12-24 (scaffold, placeholder flows; the built page is not deployable until A2 and A6). Owner decision 2026-12-24: the old web/ was renamed to web-old/ and web/ was created fresh with `ng new`, then the A1 setup was added back; slices A2 to A5 port code from web-old/ instead of moving it inside web/. When web-old/ is removed is still open (proposed: after A6). Until a slice below is done, the other docs/web files describe the page as it is today (plain DOM helper page). Each slice updates the docs it changes. Values marked (proposed) can still change; ask before deciding them.
 
 ## Goal
 picplease.app runs both flows in the browser, with no app needed:
@@ -84,7 +84,7 @@ One slice per fresh Claude Code session. Plan first, then edit. Run the area's t
 | Slice | Goal | Docs to read |
 |---|---|---|
 | A1 | Angular scaffold in web/: check the latest Angular supports Node 24 and TypeScript 6 (ask if not), zoneless, SCSS, Vitest (happy-dom), ESLint, Prettier, environment files, `main.ts` path switch with two placeholder lazy flows, per-flow size check at 80 KB, dist check passes; web/CLAUDE.md rules and commands updated | plan.md |
-| A2 | Helper on Angular: move the modules into `core/` and `helper/` with their tests, screens as components with the same states and wording, global SCSS; same behaviour as today | plan.md, flow-and-states.md, modules.md |
+| A2 | Helper on Angular: port the modules from web-old/src into `core/` and `helper/` with their tests (`linkParser` is already in `helper/`), screens as components with the same states and wording, global SCSS; same behaviour as today | plan.md, flow-and-states.md, modules.md |
 | A3 | Traveler core: requester API calls, token store, ledger, requester store with the states above, requester realtime, restore after reload | plan.md, docs/mobile/requester.md, api-usage.md |
 | A4 | Traveler screens up to the claim: home, creating, QR with countdown and wake lock, Nobody scanned, Cancel (revoke), create-failed texts | plan.md, docs/mobile/ui-wording.md |
 | A5 | Receiving: download, decode check, grid, Save (share or download), ack after save, Stop sheet, stopped, summary, leave prompt | plan.md, docs/mobile/requester.md |
