@@ -31,6 +31,12 @@ From the original spec unless marked.
 | Web: get the app (after the thank-you and on no camera) | proposed (web W5): "Get the app" with "App Store" and "Google Play" buttons; a button is hidden while its store link is not set |
 | Web: after Finish, photos still sending | proposed (web W5, owner's wording): "Sending photo, please keep this open." with the sent count; the mobile "Still sending in the background" is not used because closing the tab stops uploads |
 | Web: everything sent | proposed (web W5): "Thanks for helping!" then Get the app |
+| Web traveler: home (`/ask`) | proposed (web plan, owner to approve): the Requester Home text "Ask someone nearby"; on Android with the app installed, a button "Open the app" |
+| Web traveler: QR, Nobody scanned, Claimed, Stop sheet, create failed | the same texts as the app rows above |
+| Web traveler: receiving | proposed (web plan, owner to approve): "Keep this page open to get your photos."; button "Save" (all photos not saved yet, and on each photo); under the grid "Photos aren't saved until you tap Save." |
+| Web traveler: after Save | proposed (web plan, owner to approve): "Saved" on each saved photo |
+| Web traveler: a photo could not be fetched | proposed (web plan, owner to approve): nothing shown; it is fetched again on the next catch-up |
+| Web traveler: summary | proposed (web plan, owner to approve): "N photos received" with "Done" (no "Open Photos": a web page cannot open the Photos app) |
 | Helper scan screen | proposed (iOS helper slice): "Scan the code on their phone" with "Cancel" |
 | Helper camera | proposed (iOS helper slice): shutter label (screen readers) "Take photo"; link "Finish"; count "N sent" |
 | Helper everything sent | proposed (iOS helper slice): "Thanks for helping!" with "Done" (Wrap-up text while photos still send) |

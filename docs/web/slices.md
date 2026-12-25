@@ -2,6 +2,8 @@
 
 One slice per fresh Claude Code session. Plan first, then edit. Update docs/PROGRESS.md at the end.
 
+W1 to W7 are done. The next slices (A1 to A6 for the web, N1 and N2 for the apps) are in docs/web/plan.md.
+
 | Slice | Goal | Docs to read |
 |---|---|---|
 | W1 | Scaffold, build, test, size check | overview.md |

@@ -23,4 +23,5 @@ Read only what the current task needs. Do not load everything.
 | Android: answers on heartbeat, Stop sheet, launch restore (slice 8a) | docs/mobile/android-answers.txt |
 | Helper web page (web/): start here, then the file the slice names | docs/web/overview.md, slices.md |
 | Helper web page deploy, server setup and real-device check | docs/web/deploy.md |
+| Web plan: Angular for both flows, traveler page at /ask, open the app (A1–A6, N1–N2) | docs/web/plan.md |
 

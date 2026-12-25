@@ -1,0 +1,109 @@
+# Web: plan for Angular, the traveler flow and /ask
+
+Status: plan, owner-approved 2026-12-24. Nothing built yet. Until a slice below is done, the other docs/web files describe the page as it is today (plain DOM helper page). Each slice updates the docs it changes. Values marked (proposed) can still change; ask before deciding them.
+
+## Goal
+picplease.app runs both flows in the browser, with no app needed:
+- **Traveler** (requester) at `https://picplease.app/ask`: open to everyone. Shows the code, receives the photos, saves them.
+- **Helper** at `https://picplease.app/s/<sessionId>#<secret>`: reached by scanning the code. The same flow as today.
+- If the native app is installed, the app opens instead, for both flows (see "Opening the native app").
+
+## Owner decisions (2026-12-24)
+1. **Angular for both flows.** It replaces the plain DOM page. The rules "plain DOM" and "no runtime dependencies" in web/CLAUDE.md go away in slice A1. Approved dependencies: `@angular/core`, `@angular/common`, `@angular/compiler`, `@angular/platform-browser`, `@angular/build`, `@angular/cli`, `rxjs`, `tslib`, `sass`, `angular-eslint`. Ask before adding anything else. The Angular Router is not used (see "One app, two flows").
+2. **Size budget: 80 KB gzip JS plus CSS per flow** (was 40 KB for the whole page). Per flow means what one phone downloads to run its flow: the shared start-up files, the global CSS and that flow's own chunks.
+3. **Ack after saving.** The traveler's page acknowledges a photo only after the traveler saved it (the share sheet or the download succeeded). Until then the photo stays on the server, so a reload loses nothing. The 48 hour deletion still applies.
+4. **Styles: SCSS in global stylesheets only.** No component `styles` or `styleUrls`, and critical-CSS inlining off, so the CSP stays `style-src 'self'` and the dist check keeps passing.
+5. **If the native app is installed, open it**, for the traveler and the helper.
+6. **Traveler path is `/ask`** for the web page and for the open-the-app link.
+7. **Wording:** Claude drafts the traveler web rows; the owner approves them (proposed rows in docs/mobile/ui-wording.md).
+
+## One app, two flows
+One Angular app (standalone components, zoneless, signals), no router. `main.ts` decides the flow from the address before anything else runs:
+- `/s/<id>#<secret>`: read the id and the secret, clear the fragment with `history.replaceState` (as `linkParser.ts` does today), then load the helper flow with a dynamic `import()`.
+- `/ask`: load the traveler flow with a dynamic `import()`.
+- anything else: not served (Nginx answers 404, as today).
+
+Each flow is its own lazy chunk, so the helper's phone never downloads traveler code and the other way round. The size check (`scripts/check-size.mjs`) changes to measure each flow: the initial files plus the flow's chunk and everything that chunk imports, read from the Angular build's stats file, against 80 KB gzip.
+
+Two separate Angular apps were considered and dropped: the saving is small (Angular's core is the bulk and both would carry it), and it would mean two projects, a shared library and two builds.
+
+## Layout (web/src/)
+| Folder | What |
+|---|---|
+| `main.ts` | Picks the flow from the path, reads and clears the secret, lazy-loads the flow |
+| `core/` | Plain TypeScript, no Angular: `api.ts` (helper and requester calls, `ApiError`), `config.ts`, `realtime.ts` (generic socket: first-message auth, close codes, reconnect with jitter), `wakeLock.ts`, `appLinks.ts` (open-the-app checks) |
+| `helper/` | Today's modules moved as they are: `linkParser`, `tokenStore`, `camera`, `compressor`, `uploader`, `lifecycle`, `flow`, `startup`; `state.ts` becomes a signals store; `screens/` become standalone components with the same states and wording |
+| `traveler/` | New: `requesterStore`, `receiver`, `photoLedger`, `photoSaver`, `tokenStore`, `realtime` (requester messages), components |
+| `styles/` | Global SCSS: `base.scss`, `helper.scss`, `traveler.scss` |
+| `text.ts` | Every string, from docs/mobile/ui-wording.md |
+
+Modules keep their current tests. Rules that stay: camera stream only (no file input), tokens in sessionStorage only and never logged, wording only from ui-wording.md, a wrong secret and an unknown session look the same.
+
+Config: the `VITE_*` variables become Angular environment files (`environment.ts` for production, `environment.development.ts` for local), same four values: API base, WebSocket URL, App Store URL, Play Store URL. Two more for the traveler: the App Store app id (Smart App Banner) and the Android package `app.picplease`.
+
+## Traveler flow
+The same states as the mobile requester (docs/mobile/requester.md), with web differences noted.
+
+| State | When | Shows |
+|---|---|---|
+| home | `/ask` opened, no session in this tab | "Ask someone nearby"; on Android with the app installed, "Open the app" |
+| creating | Button tapped, `POST /sessions` in flight | Spinner; failure shows the create-failed texts |
+| showingQR | Session created | The QR (`qrPngBase64` as a `data:` image), "Ask them to scan this code", countdown, Cancel; screen kept on (Wake Lock) |
+| nobodyScanned | `session.expired`, or countdown at zero plus a status check | "Nobody scanned", Try again (a fresh session) |
+| claimed | `session.claimed` | "They're taking your photos…", Stop |
+| receiving | First photo downloaded | Photo grid, Save, Stop; "Photos aren't saved until you tap Save." (proposed) |
+| stopping / stopped | Stop confirmed | Receiving with Stop hidden, count still updating |
+| summary | `window.closed`, or a snapshot or status in `closed` | "N photos received", Done |
+
+- **Cancel on the QR screen** calls revoke. **Stop** calls stop, never revoke; the Stop sheet texts A, B and C come from the `uploading` count of `GET /sessions/:id/photos` (no answer within 3 s counts as uploading) and the number saved in this session. An unanswered stop is retried with the realtime backoff while the page is open and again after a reload.
+- **One photo**, one at a time: ledger check, `GET /photos/:id/download`, `fetch` the signed URL into a Blob, check it decodes (`createImageBitmap`), show it in the grid as "not saved yet". The Blob stays in memory only.
+- **Save**: one "Save" for all unsaved photos (and per photo). With `navigator.canShare({ files })` the page opens the share sheet with the photos as JPEG files (iPhone: "Save Images" puts them in Photos). Otherwise it downloads each one with an `<a download>` link. When the share resolves (not on `AbortError`) or the download starts: mark saved in the ledger, `POST /photos/:id/ack`, mark acknowledged. A failed ack retries and never saves twice.
+- **Delivery window**: the server closes it when every uploaded photo is acknowledged and the helper can send no more. Because the ack waits for Save, the summary comes only after everything is saved.
+- **Ledger and token**: the requester token and the current session id in sessionStorage (`picplease.requester.current`, `picplease.requester.<id>`); the ledger keeps photo ids and their saved/acknowledged status only, no image bytes. After a reload the page restores the session, and photos not acknowledged are downloaded again (they are still pending on the server).
+- **Leaving with unsaved photos**: the browser's own "Leave page?" prompt (`beforeunload`) while any photo is not saved (proposed). Closing the tab ends the traveler's part: sessionStorage is gone, and the photos are deleted after 48 hours.
+- **Background**: no push on the web (the device endpoint takes `ios` or `android` only, and iPhone web push needs an installed web app), so the page is not registered. The socket stays open while hidden; when it drops, it reconnects on return, and the snapshot plus `GET /sessions/:id/photos` bring the photos sent meanwhile.
+- **Realtime messages**: `snapshot` (with `pendingPhotos`), `session.claimed`, `photo.ready`, `session.expired`, `window.closed`; close 4401 or 4410 means the session is gone.
+
+## Opening the native app
+- **Helper**: already works. The app claims `/s/*`, so scanning the code with the phone's camera opens the app when installed, and the web page otherwise.
+- **Traveler, iPhone**: a typed address or a link inside picplease.app never opens the app, so the `/ask` page carries Apple's Smart App Banner (`<meta name="apple-itunes-app" content="app-id=…, app-argument=https://picplease.app/ask">`). With the app installed it shows "Open". A link to `/ask` from another app or site opens the app directly once the app claims `/ask`.
+- **Traveler, Android**: the page asks Chrome `navigator.getInstalledRelatedApps()`. If the app is installed, it shows "Open the app", an `intent://picplease.app/ask#Intent;scheme=https;package=app.picplease;end` link. Needs a web app manifest listing `related_applications` (`play`, `app.picplease`), `manifest-src 'self'` in the CSP, and the website declared in the Android app (`asset_statements`).
+- **The apps**: a link to `/ask` starts asking at once (as the "Ask someone nearby" button). Already in a session: the existing "You're already in a session…" alert.
+- **Order matters**: `/ask` goes into `apple-app-site-association` only after an iOS build that handles `/ask` is the one people have. An older app would open on `/ask` and not know what to do.
+
+## Hosting and backend changes
+- Nginx: `location = /ask { try_files /index.html =404; }`, `no-cache`, headers snippet included. `/` stays 404.
+- CSP: `img-src 'self' data: blob:` (photo grid), `manifest-src 'self'`. `connect-src` already has the API, its WebSocket and R2.
+- R2 CORS: add `GET` from `https://picplease.app` on the dev and prod buckets (the page reads photo bytes to share them). Owner does the prod bucket.
+- Backend: no change. `POST /sessions` is open and rate limited (10 per minute per IP); a public page makes creating sessions easier for bots, to watch after launch.
+- Deploy: `web/deploy/deploy.sh` uploads `dist/browser` instead of `dist`.
+
+## Slices
+One slice per fresh Claude Code session. Plan first, then edit. Run the area's tests, update docs/PROGRESS.md, commit.
+
+| Slice | Goal | Docs to read |
+|---|---|---|
+| A1 | Angular scaffold in web/: check the latest Angular supports Node 24 and TypeScript 6 (ask if not), zoneless, SCSS, Vitest (happy-dom), ESLint, Prettier, environment files, `main.ts` path switch with two placeholder lazy flows, per-flow size check at 80 KB, dist check passes; web/CLAUDE.md rules and commands updated | plan.md |
+| A2 | Helper on Angular: move the modules into `core/` and `helper/` with their tests, screens as components with the same states and wording, global SCSS; same behaviour as today | plan.md, flow-and-states.md, modules.md |
+| A3 | Traveler core: requester API calls, token store, ledger, requester store with the states above, requester realtime, restore after reload | plan.md, docs/mobile/requester.md, api-usage.md |
+| A4 | Traveler screens up to the claim: home, creating, QR with countdown and wake lock, Nobody scanned, Cancel (revoke), create-failed texts | plan.md, docs/mobile/ui-wording.md |
+| A5 | Receiving: download, decode check, grid, Save (share or download), ack after save, Stop sheet, stopped, summary, leave prompt | plan.md, docs/mobile/requester.md |
+| A6 | Hosting: Nginx `/ask`, CSP, web manifest, Smart App Banner, Android "Open the app", deploy script for `dist/browser`; owner adds R2 CORS GET and deploys; real-device check of both flows | plan.md, hosting.md, deploy.md, tests.md |
+| N1 | iOS: handle `/ask` in DeepLinkHandler (start asking), Associated Domains unchanged; after release, add `/ask` to `apple-app-site-association` | plan.md, docs/mobile/shell.md |
+| N2 | Android: link filter for `/ask`, DeepLinkHandler starts asking, `asset_statements` for the website | plan.md, docs/mobile/shell.md |
+
+After A6, the docs/web files (overview, modules, flow-and-states, hosting, api-usage, tests) describe the Angular page and this file becomes history.
+
+## Tests to add (with the slices)
+1. `main.ts` picks the helper flow for `/s/<id>` and the traveler flow for `/ask`, and clears the fragment before the flow loads.
+2. Each flow stays under 80 KB gzip (build check).
+3. Requester store follows the mobile transitions (create, claimed, expired with the status check, stop, window closed, restore).
+4. Cancel on the QR screen calls revoke; Stop calls stop, never revoke; an unanswered stop is retried.
+5. Stop sheet text A, B or C from the `uploading` count and the saved count; no answer in 3 s counts as uploading.
+6. A photo is acknowledged only after Save succeeds; a cancelled share acknowledges nothing.
+7. A retried ack never saves twice; after a reload, photos not acknowledged are fetched again.
+8. A download that does not decode is not shown and not acknowledged.
+9. The requester token is in sessionStorage only and never in a URL.
+10. "Open the app" shows only when `getInstalledRelatedApps` reports the app.
+
+Real-device check (A6): iPhone Safari and Android Chrome as traveler, with the other phone helping on the web page and on the app; save to Photos; reload while receiving; Stop with photos uploading; with the app installed, `/ask` offers the app and a scanned code opens it.
