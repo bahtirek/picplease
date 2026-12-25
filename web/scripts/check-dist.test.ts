@@ -10,7 +10,9 @@ const GOOD_HTML =
   '<!doctype html><html><head><script type="module" crossorigin src="/assets/index-a.js"></script>' +
   '<link rel="stylesheet" href="/assets/index-a.css"></head><body><main id="app"></main></body></html>';
 const AASA = JSON.stringify({
-  applinks: { details: [{ appIDs: ['44NBW3DS2Q.app.picplease.ios'], components: [{ '/': '/s/*' }] }] },
+  applinks: {
+    details: [{ appIDs: ['44NBW3DS2Q.app.picplease.ios'], components: [{ '/': '/s/*' }] }],
+  },
 });
 
 let dir: string;

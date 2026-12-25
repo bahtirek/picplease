@@ -1,6 +1,6 @@
 # Web: plan for Angular, the traveler flow and /ask
 
-Status: plan, owner-approved 2026-12-24. Nothing built yet. Until a slice below is done, the other docs/web files describe the page as it is today (plain DOM helper page). Each slice updates the docs it changes. Values marked (proposed) can still change; ask before deciding them.
+Status: plan, owner-approved 2026-12-24. A1 done 2026-12-24 (scaffold, placeholder flows; the built page is not deployable until A2 and A6). Until a slice below is done, the other docs/web files describe the page as it is today (plain DOM helper page). Each slice updates the docs it changes. Values marked (proposed) can still change; ask before deciding them.
 
 ## Goal
 picplease.app runs both flows in the browser, with no app needed:
@@ -9,7 +9,7 @@ picplease.app runs both flows in the browser, with no app needed:
 - If the native app is installed, the app opens instead, for both flows (see "Opening the native app").
 
 ## Owner decisions (2026-12-24)
-1. **Angular for both flows.** It replaces the plain DOM page. The rules "plain DOM" and "no runtime dependencies" in web/CLAUDE.md go away in slice A1. Approved dependencies: `@angular/core`, `@angular/common`, `@angular/compiler`, `@angular/platform-browser`, `@angular/build`, `@angular/cli`, `rxjs`, `tslib`, `sass`, `angular-eslint`. Ask before adding anything else. The Angular Router is not used (see "One app, two flows").
+1. **Angular for both flows.** It replaces the plain DOM page. The rules "plain DOM" and "no runtime dependencies" in web/CLAUDE.md go away in slice A1. Approved dependencies: `@angular/core`, `@angular/common`, `@angular/compiler`, `@angular/platform-browser`, `@angular/build`, `@angular/cli`, `@angular/compiler-cli` (added 2026-12-24: required by `@angular/build`), `rxjs`, `tslib`, `sass`, `angular-eslint`. Ask before adding anything else. The Angular Router is not used (see "One app, two flows").
 2. **Size budget: 80 KB gzip JS plus CSS per flow** (was 40 KB for the whole page). Per flow means what one phone downloads to run its flow: the shared start-up files, the global CSS and that flow's own chunks.
 3. **Ack after saving.** The traveler's page acknowledges a photo only after the traveler saved it (the share sheet or the download succeeded). Until then the photo stays on the server, so a reload loses nothing. The 48 hour deletion still applies.
 4. **Styles: SCSS in global stylesheets only.** No component `styles` or `styleUrls`, and critical-CSS inlining off, so the CSP stays `style-src 'self'` and the dist check keeps passing.

@@ -53,7 +53,7 @@ export function checkDist(dir) {
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
-  const problems = checkDist(process.argv[2] ?? 'dist');
+  const problems = checkDist(process.argv[2] ?? 'dist/browser');
   if (problems.length > 0) {
     for (const problem of problems) console.error(`dist check: ${problem}`);
     process.exit(1);
