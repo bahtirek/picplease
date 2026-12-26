@@ -1,6 +1,6 @@
 # Web: plan for Angular, the traveler flow and /ask
 
-Status: plan, owner-approved 2026-12-24. A1 done 2026-12-24 (scaffold, placeholder flows; the built page is not deployable until A2 and A6). Owner decision 2026-12-24: the old web/ was renamed to web-old/ and web/ was created fresh with `ng new`, then the A1 setup was added back; slices A2 to A5 port code from web-old/ instead of moving it inside web/. When web-old/ is removed is still open (proposed: after A6). Until a slice below is done, the other docs/web files describe the page as it is today (plain DOM helper page). Each slice updates the docs it changes. Values marked (proposed) can still change; ask before deciding them.
+Status: plan, owner-approved 2026-12-24. A1 done 2026-12-24 (scaffold, placeholder flows; the built page is not deployable until A2 and A6). A2a done 2026-12-25 (helper modules, no screens yet). Owner decision 2026-12-24: the old web/ was renamed to web-old/ and web/ was created fresh with `ng new`, then the A1 setup was added back; slices A2 to A5 port code from web-old/ instead of moving it inside web/. When web-old/ is removed is still open (proposed: after A6). Until a slice below is done, the other docs/web files describe the page as it is today (plain DOM helper page). Each slice updates the docs it changes. Values marked (proposed) can still change; ask before deciding them.
 
 ## Goal
 picplease.app runs both flows in the browser, with no app needed:
@@ -25,6 +25,9 @@ picplease.app runs both flows in the browser, with no app needed:
 14. **One theme: Mint** (owner, 2026-12-25): `data-theme="mint"` fixed in index.html, no theme picker; the other themes stay in themes.css.
 15. **No dark mode** (owner, 2026-12-25): the page is light only, as the design's themes are.
 16. **Helper states from the design** (owner, 2026-12-25): offline keeps Take another on and queues photos in IndexedDB until confirmed (deleted once confirmed, at Finish, and when a new session starts); Upload failed has Retry (a new upload URL per failed photo); Take another is disabled while 5 photos are sending; No connection at start has Try again; Opening shows while the claim runs; Finish with failed photos says how many did not send; Try PicPlease links to `/ask`. Photo size stays 4032 px at JPEG 0.8 (0.5, 0.35 over 5 MB).
+17. **The camera app hiding the page is not leaving** (owner, 2026-12-25): from the Open camera / Take another tap until the camera app returns a photo or is cancelled (or 3 s after the page is visible again with neither), hiding sends no grace finish and the 2 minute idle timer waits. Any other hide still sends the 30 s grace finish. The server's 2 minute idle finish is the backstop if the tab is closed while the camera is open.
+18. **Finish anyway** (owner, 2026-12-25): calls finish at once (no grace) and drops the photos with no upload URL yet (waiting or failed); the photos with a URL keep sending while the grid shows "Keep this page open…" with no buttons (`wrappingUp`), then All sent. If the last photo sends while the Photos still sending sheet is open, the page finishes and goes to All sent.
+19. **A2 in two parts** (owner, 2026-12-25): A2a the helper modules and tests (no UI), A2b the components, SCSS theme and wording. One commit each.
 Design handoff: designs/README.md (screens, themes.css, tokens.css, screenshots).
 
 ## One app, two flows
@@ -47,7 +50,7 @@ Two separate Angular apps were considered and dropped: the saving is small (Angu
 | `styles/` | Global SCSS: `base.scss`, `helper.scss`, `traveler.scss` |
 | `text.ts` | Every string, from docs/mobile/ui-wording.md |
 
-Modules keep their current tests. Rules that stay: camera stream only (no file input), tokens in sessionStorage only and never logged, wording only from ui-wording.md, a wrong secret and an unknown session look the same.
+Modules keep their current tests. Rules that stay: tokens in sessionStorage only and never logged, wording only from ui-wording.md, a wrong secret and an unknown session look the same.
 
 Config: the `VITE_*` variables become Angular environment files (`environment.ts` for production, `environment.development.ts` for local), same four values: API base, WebSocket URL, App Store URL, Play Store URL. Two more for the traveler: the App Store app id (Smart App Banner) and the Android package `app.picplease`.
 
@@ -94,7 +97,9 @@ One slice per fresh Claude Code session. Plan first, then edit. Run the area's t
 | Slice | Goal | Docs to read |
 |---|---|---|
 | A1 | Angular scaffold in web/: check the latest Angular supports Node 24 and TypeScript 6 (ask if not), zoneless, SCSS, Vitest (happy-dom), ESLint, Prettier, environment files, `main.ts` path switch with two placeholder lazy flows, per-flow size check at 80 KB, dist check passes; web/CLAUDE.md rules and commands updated | plan.md |
-| A2 | Helper on Angular: port the modules from web-old/src into `core/` and `helper/` with their tests (`linkParser` is already in `helper/`), screens as components from the owner's new design (decision 8), same states, wording from ui-wording.md, global SCSS with the shared theme; same behaviour as today | plan.md, flow-and-states.md, modules.md |
+| A2a | Helper modules (done 2026-12-25): see "Helper modules (A2a)" below | plan.md, flow-and-states.md, modules.md |
+| A2b | Helper screens: components for every state and sheet in designs/ (Opening, intro, grid with its banners and chips, wrappingUp, All sent, code invalid, code used, Can't connect, Session ended; the Photo rejected, Photo can't be read and Photos still sending sheets with native `<dialog>`), the hidden file input, wiring in `helperFlow.ts` (store, ApiClient, TokenStore, IndexedDbPhotoStore, flow, startup, lifecycle, realtime, online and offline events), `src/text.ts` and the helper rows in ui-wording.md (owner approval), the mint theme in `styles/`; update flow-and-states.md and modules.md | plan.md, designs/README.md, docs/mobile/ui-wording.md |
+| A2 (as planned) | Helper on Angular: port the modules from web-old/src into `core/` and `helper/` with their tests (`linkParser` is already in `helper/`), screens as components from the owner's new design (decision 8), same states, wording from ui-wording.md, global SCSS with the shared theme; same behaviour as today | plan.md, flow-and-states.md, modules.md |
 | A3 | Traveler core: requester API calls, token store, ledger, requester store with the states above, requester realtime, restore after reload | plan.md, docs/mobile/requester.md, api-usage.md |
 | A4 | Traveler screens up to the claim: home, creating, QR with countdown and wake lock, Nobody scanned, Cancel (revoke), create-failed texts | plan.md, docs/mobile/ui-wording.md |
 | A5 | Receiving: download, decode check, grid, Save (share or download), ack after save, Stop sheet, stopped, summary, leave prompt | plan.md, docs/mobile/requester.md |
@@ -103,6 +108,20 @@ One slice per fresh Claude Code session. Plan first, then edit. Run the area's t
 | N2 | Android: link filter for `/ask`, DeepLinkHandler starts asking, `asset_statements` for the website | plan.md, docs/mobile/shell.md |
 
 After A6, the docs/web files (overview, modules, flow-and-states, hosting, api-usage, tests) describe the Angular page and this file becomes history.
+
+## Helper modules (A2a)
+In web/src, plain TypeScript (no components yet):
+- `core/api.ts` (moved as it was), `core/realtime.ts` (the generic socket: first-message auth, 4401/4410, backoff reset by a snapshot); `helper/realtime.ts` maps the helper messages onto it.
+- `helper/photoTime.ts`: capture time from EXIF DateTimeOriginal (with OffsetTimeOriginal, else local time; DateTime as a fallback), else `File.lastModified`; older than 60 s is a gallery pick; no time at all is accepted.
+- `helper/compressor.ts`: `preparePhoto` decodes the file with `createImageBitmap(file, { imageOrientation: 'from-image' })`, encodes the photo as before (4032 px, JPEG 0.8 then 0.5, 0.35 over the size limit) and a 360 px thumbnail for the grid; any failure means the photo cannot be sent. The re-encode still drops EXIF and location.
+- `helper/photoStore.ts`: photos not yet confirmed, with their thumbnails, in IndexedDB (`picplease-helper`), memory only if IndexedDB is missing or refuses.
+- `helper/uploader.ts`: a queue. Each photo is waiting, sending, sent or failed. At most `maxInFlight` photos hold a slot; offline, new photos wait without limit and a photo already started waits for the connection without using up its retries. A photo still failing after about a minute is failed and keeps its bytes; Retry asks a new URL for each. The photo is encoded before it is queued (the unreadable sheet must show before it enters the grid), so the URL is no longer requested in parallel with the compression.
+- `helper/state.ts`: one state object in an Angular signal, with get, set and subscribe for the modules. Screens: opening, intro, shooting, wrappingUp, thanks, codeProblem (used, invalid, unreachable), ended; sheets: photoRejected, photoUnreadable, finishPending; also keepOpen, full, preparing.
+- `helper/flow.ts`, `helper/startup.ts` (claim, Try again with the same secret, reload restores the token, the waiting photos and the sent count), `helper/lifecycle.ts` (decision 17, `beforeunload` while photos are not sent, Keep this open when the helper comes back with photos not sent), `helper/tokenStore.ts` (adds the sent count, `picplease.sent.<id>`; the intro flag is gone: a reload shows the grid when there are photos, else the intro).
+- Gone with the camera stream: `camera.ts`, the cameraAccess and noCamera screens, camera pause and reopen. The old `config.ts` is replaced by the environment files.
+- Try again after a claim whose answer was lost gets ALREADY_CLAIMED and shows "Someone else is already helping" (the backend cannot tell the two apart).
+- The design says a session ended while photos are in flight lets them finish; the backend refuses the helper token once the session is stopped (api-contract.md), so the page aborts them and shows Session ended at once.
+- A6 adds `img-src blob:` to the CSP for the grid thumbnails.
 
 ## Tests to add (with the slices)
 1. `main.ts` picks the helper flow for `/s/<id>` and the traveler flow for `/ask`, and clears the fragment before the flow loads.

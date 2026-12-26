@@ -11,7 +11,8 @@ Read docs/web/plan.md first (the move to Angular, slices A1 to A6). web/ was cre
 - Helper photos come from the phone's camera app (file input with `capture`); photos older than about 60 s are rejected as gallery picks (docs/web/plan.md, decision 9).
 - Fonts: system font stack only. No inline styles, not even in SVGs (classes in global SCSS).
 - Tokens in sessionStorage only, never in a URL. Never log tokens or secrets. Remove the secret from the address bar before the helper flow loads.
-- Only wording from docs/mobile/ui-wording.md, kept in `src/text.ts` (A2 ports it from web-old/src/screens/text.ts).
+- Only wording from docs/mobile/ui-wording.md, kept in `src/text.ts` (A2b writes it from the design's helper texts, decision 13).
+- Modules: `src/core/` (shared, no Angular) and `src/helper/` (plain TypeScript modules, then components in A2b); the helper's layout is in docs/web/plan.md "Helper modules (A2a)".
 - Config comes from `src/environments/` (`environment.ts` production, `environment.development.ts` for `ng serve`). Values are public.
 - Never push. Commit at the end of every slice (owner decision 2026-11-19).
 
