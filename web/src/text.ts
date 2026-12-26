@@ -1,0 +1,120 @@
+/**
+ * Every string on the page, from docs/mobile/ui-wording.md (the "Web helper" rows: the design's
+ * texts, owner decisions 13 and 20 in docs/web/plan.md). The traveler rows come with slices A4, A5.
+ */
+
+function photos(n: number): string {
+  return n === 1 ? '1 photo' : `${String(n)} photos`;
+}
+
+export const helperText = {
+  brand: 'PicPlease',
+  privacy: 'Privacy',
+
+  opening: {
+    title: 'Opening…',
+    body: 'Checking the code. This only takes a moment.',
+  },
+
+  intro: {
+    title: 'You’re taking a photo for someone',
+    body: 'This page uses your camera to take photos for the person who asked. Photos won’t be saved on your phone.',
+    steps: [
+      'Take a few photos',
+      'They go straight to their phone',
+      'Tap Finish when you’re done',
+    ] as const,
+    openCamera: 'Open camera',
+  },
+
+  /** iPhone only: the camera app asks to confirm each shot. */
+  usePhotoBefore: 'After each shot, tap ',
+  usePhoto: '“Use Photo”',
+
+  shooting: {
+    title: 'Nice shots!',
+    takeAnother: 'Take another',
+    finish: 'Finish',
+    sent: (n: number) => `${String(n)} sent`,
+    sending: (n: number) => `${String(n)} sending`,
+    waiting: (n: number) => `${String(n)} waiting`,
+    failed: (n: number) => `${String(n)} didn’t send`,
+    offline: 'You’re offline. Photos will send when you’re back online.',
+    offlineHint: 'You can keep taking photos. They’ll wait here.',
+    keepOpen: 'Keep this page open until your photos are sent.',
+    fullStrong: (n: number) => `${photos(n)} are sending.`,
+    fullRest: ' You can take another in a moment.',
+    failedStrong: (n: number) => `${photos(n)} didn’t send.`,
+    failedRest: ' Check your connection and try again.',
+    retry: 'Retry',
+  },
+
+  tile: {
+    sent: (n: number) => `Photo ${String(n)}, sent`,
+    sending: (n: number) => `Photo ${String(n)}, sending`,
+    waiting: (n: number) => `Photo ${String(n)}, waiting`,
+    failed: (n: number) => `Photo ${String(n)}, didn’t send`,
+  },
+
+  thanks: {
+    title: 'All sent!',
+    body: 'Thanks for helping',
+    promoTitle: 'Traveling soon?',
+    promoBody: 'Get your photos taken the same way.',
+  },
+
+  /** The small promo card on the dead ends. */
+  promoStrong: 'Traveling soon?',
+  promoRest: ' Get your own photos taken the same way.',
+  tryPicPlease: 'Try PicPlease',
+
+  codeInvalid: {
+    title: 'This code doesn’t work',
+    body: 'It may have expired or been cancelled. Ask the person to show you a new QR code, then scan it with your camera app.',
+  },
+  codeUsed: {
+    title: 'Someone else is already helping',
+    body: 'Another phone scanned this code first. Only one person can send photos for each code, so there’s nothing for you to do. Thanks anyway!',
+  },
+  unreachable: {
+    title: 'Can’t connect',
+    body: 'We couldn’t check the code. Make sure you’re online, then try again.',
+    tryAgain: 'Try again',
+  },
+  ended: {
+    title: 'The session has ended',
+    body: 'The person stopped it, or it closed after 2 minutes without photos.',
+    /** Left out when no photo arrived. */
+    reached: (n: number) => `${photos(n)} reached their phone.`,
+    rest: 'Nothing is saved on yours.',
+  },
+
+  photoRejected: {
+    title: 'Take a new photo',
+    body: 'This photo is from your gallery. Only photos taken just now can be sent.',
+  },
+  photoUnreadable: {
+    title: 'This photo can’t be sent',
+    body: 'It couldn’t be opened on this phone. Please take it again.',
+  },
+  sheetOpenCamera: 'Open camera',
+  sheetCancel: 'Cancel',
+
+  finishPending: {
+    title: 'Photos still sending',
+    body: 'A few photos are still uploading. Please wait until the upload completes.',
+    left: (n: number) => `${photos(n)} left`,
+    progress: (sent: number, total: number) => `${String(sent)} of ${String(total)}`,
+    progressLabel: 'Photos sent',
+    wait: 'Wait',
+    finishAnyway: 'Finish anyway',
+    note: 'If you finish now, photos that already started will still arrive.',
+  },
+  finishFailed: {
+    title: 'Some photos didn’t send',
+    body: (n: number) =>
+      `${photos(n)} didn’t send. If you finish now, ${n === 1 ? 'it' : 'they'} won’t be sent.`,
+    retry: 'Retry',
+    finishAnyway: 'Finish anyway',
+  },
+} as const;

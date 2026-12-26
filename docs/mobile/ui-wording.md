@@ -22,15 +22,26 @@ From the original spec unless marked.
 | Remove | proposed (iOS slice): "Remove" (long press on a photo); failure "Couldn't remove that photo." |
 | Create failed | proposed (iOS slice): offline "No connection. Check your internet and try again."; rate limited "Too many tries. Wait a minute and try again."; else "Something went wrong. Try again." |
 | Photo library usage texts (iOS) | proposed: add-only "PicPlease saves the photos people take for you to your library."; full "PicPlease needs full access only to remove a received photo you choose to delete." |
-| Web: intro (first screen after the scan) | owner wording 2026-11-28 (redesign, docs/web/HelperIntroView mockup): wordmark "PicPlease"; heading "Thanks for helping!"; "This page uses your camera to take a pic and send it to the other phone. The pic won't be saved on your phone."; ("No app. No sign-up." removed by the owner 2026-11-28); three pictured steps "Take a few photos", "Tap Finish" (owner 2026-11-28: matches the camera screen's Finish, not the mockup's "Tap Done"), "Photos go to their phone" with "Nothing is saved on yours."; button "Start camera"; under it "Your browser will ask for camera access." |
-| Web: camera access | proposed (web W5): "To take their photos, PicPlease needs your camera." Button "Allow camera" |
-| Web: no camera, denied | proposed (web W5): "Camera access is off. Turn it on for this site in your browser settings, then reload." |
-| Web: no camera, unavailable | proposed (web W5): "This browser can't use the camera. Try another browser, or get the app." |
-| Web: code problem, server unreachable | the Offline text: "No connection. You need to be online to help." |
-| Web: shooting | proposed (web W5): shutter label (screen readers) "Take photo"; link "Finish"; count "N sent" |
-| Web: get the app (after the thank-you and on no camera) | proposed (web W5): "Get the app" with "App Store" and "Google Play" buttons; a button is hidden while its store link is not set |
-| Web: after Finish, photos still sending | proposed (web W5, owner's wording): "Sending photo, please keep this open." with the sent count; the mobile "Still sending in the background" is not used because closing the tab stops uploads |
-| Web: everything sent | proposed (web W5): "Thanks for helping!" then Get the app |
+| Web helper: source | Owner decisions 2026-12-25 (docs/web/plan.md 13 and 20): the design's texts (designs/screens/helper-*.html) replace the earlier web helper rows; the page uses the phone's camera app. All in web/src/text.ts |
+| Web helper: Opening | "Opening…" / "Checking the code. This only takes a moment." with "Open camera" disabled |
+| Web helper: intro | "You’re taking a photo for someone" / "This page uses your camera to take photos for the person who asked. Photos won’t be saved on your phone."; steps "Take a few photos", "They go straight to their phone", "Tap Finish when you’re done"; button "Open camera" |
+| Web helper: Use Photo hint | iPhone and iPad only, above the camera button: "After each shot, tap “Use Photo”" |
+| Web helper: grid | Title "Nice shots!"; chips "N sent", "N sending", "N waiting", "N didn’t send"; buttons "Take another" and "Finish"; tile labels (screen readers) "Photo N, sent" / "Photo N, sending" / "Photo N, waiting" / "Photo N, didn’t send" |
+| Web helper: offline | Banner "You’re offline. Photos will send when you’re back online."; above the button "You can keep taking photos. They’ll wait here." |
+| Web helper: 5 sending | "5 photos are sending. You can take another in a moment." (the first sentence bold), Take another disabled |
+| Web helper: upload failed | Card "1 photo didn’t send. Check your connection and try again." (N photos) with "Retry" |
+| Web helper: keep open | Banner "Keep this page open until your photos are sent." (also while wrapping up after Finish, with no buttons) |
+| Web helper: All sent | "All sent!" / "Thanks for helping"; card "Traveling soon?" / "Get your photos taken the same way." with "Try PicPlease" (opens /ask) |
+| Web helper: code invalid | "This code doesn’t work" / "It may have expired or been cancelled. Ask the person to show you a new QR code, then scan it with your camera app." |
+| Web helper: code used | "Someone else is already helping" / "Another phone scanned this code first. Only one person can send photos for each code, so there’s nothing for you to do. Thanks anyway!" |
+| Web helper: Can't connect | "Can’t connect" / "We couldn’t check the code. Make sure you’re online, then try again." with "Try again" |
+| Web helper: Session ended | "The session has ended" / "The person stopped it, or it closed after 2 minutes without photos. N photos reached their phone. Nothing is saved on yours." ("1 photo reached their phone."; the sentence is left out with none) |
+| Web helper: dead-end promo | "Traveling soon? Get your own photos taken the same way." with "Try PicPlease" (code invalid, code used, Session ended) |
+| Web helper: photo rejected | Sheet "Take a new photo" / "This photo is from your gallery. Only photos taken just now can be sent." with "Open camera" and "Cancel" |
+| Web helper: photo unreadable | Sheet "This photo can’t be sent" / "It couldn’t be opened on this phone. Please take it again." with "Open camera" and "Cancel" |
+| Web helper: Finish while sending | Sheet "Photos still sending" / "A few photos are still uploading. Please wait until the upload completes."; progress "N photos left" and "S of T"; "Wait" and "Finish anyway"; "If you finish now, photos that already started will still arrive." |
+| Web helper: Finish with failed photos | Sheet "Some photos didn’t send" / "1 photo didn’t send. If you finish now, it won’t be sent." ("N photos didn’t send. … they won’t be sent."); "Retry" and "Finish anyway" |
+| Web helper: privacy link | Hidden until a privacy policy URL exists |
 | Web traveler: home (`/ask`) | proposed (web plan, owner to approve): the Requester Home text "Ask someone nearby"; on Android with the app installed, a button "Open the app" |
 | Web traveler: QR, Nobody scanned, Claimed, Stop sheet, create failed | the same texts as the app rows above |
 | Web traveler: receiving | proposed (web plan, owner to approve): "Keep this page open to get your photos."; button "Save" (all photos not saved yet, and on each photo); under the grid "Photos aren't saved until you tap Save." |

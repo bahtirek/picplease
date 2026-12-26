@@ -1,4 +1,8 @@
-// Shared by both flows. A2 brings today's src/style.css rules here and into helper.scss.
+// Shared by both flows: theme, tokens, animations, screen layout, buttons, chips, banners, the
+// bottom-sheet dialog. Values from the design handoff (designs/README.md, designs/screens/).
+@use 'themes';
+@use 'tokens';
+
 *,
 *::before,
 *::after {
@@ -9,4 +13,578 @@ html,
 body {
   margin: 0;
   min-height: 100%;
+}
+
+body {
+  background: var(--pp-white);
+  color: var(--pp-ink);
+  font: 400 15px/1.45 var(--pp-font-body);
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button {
+  font: inherit;
+  cursor: pointer;
+}
+
+.pp-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+// Animations (each screen's <style> in the handoff).
+@keyframes ppBob {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-4px) rotate(-2deg);
+  }
+}
+@keyframes ppDriftX {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  50% {
+    transform: translateX(14px);
+  }
+}
+@keyframes ppDrift {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(10px);
+  }
+}
+@keyframes ppFloat {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
+}
+@keyframes ppTwinkle {
+  0%,
+  100% {
+    opacity: 0.75;
+  }
+  50% {
+    opacity: 0.25;
+  }
+}
+@keyframes ppPop {
+  from {
+    transform: scale(0.4);
+    opacity: 0;
+  }
+  70% {
+    transform: scale(1.12);
+    opacity: 1;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+@keyframes ppSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes ppShimmer {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+@keyframes ppSheetUp {
+  from {
+    transform: translateY(40px);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+@keyframes ppFade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.pp-bob {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: ppBob 3.5s ease-in-out infinite;
+}
+.pp-drift-x {
+  animation: ppDriftX 9s ease-in-out infinite;
+}
+.pp-drift {
+  animation: ppDrift 3s ease-in-out infinite;
+}
+.pp-float {
+  animation: ppFloat 5s ease-in-out infinite;
+}
+.pp-twinkle {
+  animation: ppTwinkle 3s ease-in-out infinite;
+}
+.pp-pop {
+  animation: ppPop 0.6s cubic-bezier(0.2, 0.9, 0.3, 1.3) both;
+}
+.pp-spin {
+  animation: ppSpin 1s linear infinite;
+  transform-origin: center;
+}
+.pp-shimmer {
+  animation: ppShimmer 1.4s ease-in-out infinite;
+}
+.pp-delay-1 {
+  animation-delay: 0.15s;
+}
+.pp-delay-2 {
+  animation-delay: 0.3s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+  }
+}
+
+// Illustration colors (decision 11: the SVGs' inline fill and stroke became these classes).
+@each $name
+  in (
+    'accent',
+    'white',
+    'highlight',
+    'ink-deep',
+    'art-02',
+    'art-05',
+    'art-08',
+    'art-11',
+    'art-13',
+    'art-14',
+    'art-17',
+    'art-18',
+    'art-19',
+    'art-20',
+    'art-21',
+    'art-23'
+  )
+{
+  .f-#{$name} {
+    fill: var(--pp-#{$name});
+  }
+  .s-#{$name} {
+    stroke: var(--pp-#{$name});
+  }
+}
+
+.pp-icon {
+  display: inline-flex;
+  flex: none;
+  svg {
+    display: block;
+  }
+}
+
+// Screen: the illustration at the top, a white sheet with 32px top corners over it.
+.pp-screen {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+  max-width: var(--pp-frame-w);
+  margin: 0 auto;
+  overflow-x: hidden;
+  background: var(--pp-white);
+}
+
+.pp-scene {
+  flex: none;
+  height: 300px;
+  overflow: hidden;
+  &--tall {
+    height: 360px;
+  }
+}
+.pp-scene-art {
+  display: block;
+  width: 100%;
+  height: 100%;
+  svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+}
+
+.pp-header {
+  position: absolute;
+  top: calc(20px + env(safe-area-inset-top));
+  left: var(--pp-gutter);
+}
+
+.pp-brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  &__tile {
+    width: 28px;
+    height: 28px;
+    border-radius: 9px;
+    background: var(--pp-accent);
+    color: var(--pp-on-accent);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  &__name {
+    font: 800 18px/1 var(--pp-font-display);
+    letter-spacing: -0.4px;
+  }
+  &--light .pp-brand__tile {
+    background: var(--pp-white);
+    color: var(--pp-ink);
+  }
+}
+
+.pp-sheet {
+  position: relative;
+  flex: 1 0 auto;
+  margin-top: -34px;
+  padding: 26px var(--pp-gutter) calc(24px + env(safe-area-inset-bottom));
+  background: var(--pp-white);
+  border-radius: var(--pp-radius-sheet) var(--pp-radius-sheet) 0 0;
+  display: flex;
+  flex-direction: column;
+  &--state {
+    padding-top: 28px;
+  }
+}
+
+.pp-grow {
+  flex-grow: 1;
+  min-height: 16px;
+}
+
+.pp-title {
+  margin: 0;
+  font: 800 32px/1.05 var(--pp-font-display);
+  letter-spacing: -1px;
+  &--state {
+    margin-top: 18px;
+  }
+}
+
+.pp-lead {
+  margin: 10px 0 0;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--pp-text-2);
+  strong {
+    color: var(--pp-ink);
+  }
+}
+
+.pp-hint {
+  margin: 0 0 10px;
+  text-align: center;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--pp-text-3);
+  strong {
+    color: var(--pp-ink);
+  }
+}
+
+// Tones: accent for neutral states, warning for problems that fix themselves, danger for the rest.
+.pp-tone-accent {
+  background: var(--pp-surface-2);
+  color: var(--pp-accent-ink);
+}
+.pp-tone-warning {
+  background: var(--pp-warning-soft);
+  color: var(--pp-warning);
+}
+.pp-tone-danger {
+  background: var(--pp-danger-soft);
+  color: var(--pp-danger);
+}
+
+.pp-state-icon {
+  width: 64px;
+  height: 64px;
+  border-radius: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+// Buttons.
+.pp-btn {
+  height: var(--pp-button-h);
+  border: none;
+  border-radius: var(--pp-radius-card);
+  background: var(--pp-ink);
+  color: var(--pp-white);
+  font: 800 20px/1 var(--pp-font-display);
+  letter-spacing: -0.3px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  &__icon {
+    color: var(--pp-highlight);
+    &--plain {
+      color: var(--pp-white);
+    }
+  }
+  &:disabled {
+    opacity: 0.35;
+    cursor: default;
+  }
+}
+
+.pp-btn-outline {
+  margin-top: 10px;
+  height: 52px;
+  border-radius: var(--pp-radius-card);
+  border: 2px solid var(--pp-ink);
+  background: transparent;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--pp-ink);
+}
+
+.pp-btn-small {
+  flex: none;
+  height: 40px;
+  padding: 0 14px;
+  border: none;
+  border-radius: 14px;
+  background: var(--pp-ink);
+  color: var(--pp-white);
+  font-size: 14px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+// Chips and banners.
+.pp-chips {
+  margin-top: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  &:empty {
+    display: none;
+  }
+}
+
+.pp-chip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border-radius: var(--pp-radius-pill);
+  font-size: 13px;
+  font-weight: 600;
+  &--sent {
+    background: var(--pp-highlight-soft);
+    color: var(--pp-on-highlight);
+  }
+  &--sending {
+    background: var(--pp-surface-2);
+    color: var(--pp-accent-ink);
+  }
+  &--waiting {
+    background: var(--pp-warning-soft);
+    color: var(--pp-warning);
+  }
+  &--failed {
+    background: var(--pp-danger-soft);
+    color: var(--pp-danger);
+  }
+}
+
+.pp-banner {
+  margin: -8px 0 14px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 14px;
+  border-radius: 16px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.35;
+  & + & {
+    margin-top: 0;
+  }
+}
+
+// Bottom-sheet dialog (native <dialog>, decision 12).
+.pp-dialog {
+  position: fixed;
+  inset: auto 12px calc(12px + env(safe-area-inset-bottom));
+  width: auto;
+  max-width: calc(var(--pp-frame-w) - 24px);
+  max-height: calc(100dvh - 24px);
+  margin: 0 auto;
+  padding: 0;
+  border: none;
+  border-radius: var(--pp-radius-sheet);
+  background: var(--pp-white);
+  color: var(--pp-ink);
+  box-shadow: 0 18px 48px rgba(22, 18, 31, 0.28);
+  &[open] {
+    animation: ppSheetUp 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+  &::backdrop {
+    background: var(--pp-scrim);
+    animation: ppFade 0.25s ease-out both;
+  }
+  &__panel {
+    padding: 12px var(--pp-gutter) 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
+  &__handle {
+    width: 40px;
+    height: 5px;
+    border-radius: var(--pp-radius-pill);
+    background: var(--pp-border);
+  }
+  &__icon {
+    margin-top: 20px;
+    width: 64px;
+    height: 64px;
+    border-radius: 22px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  &__title {
+    margin: 16px 0 0;
+    font: 800 26px/1.15 var(--pp-font-display);
+    letter-spacing: -0.6px;
+  }
+  &__body {
+    margin: 8px 0 0;
+    font-size: 15px;
+    line-height: 1.5;
+    color: var(--pp-text-3);
+  }
+  &__actions {
+    align-self: stretch;
+    margin-top: 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  &__primary {
+    height: 56px;
+    border: none;
+    border-radius: var(--pp-radius-card);
+    background: var(--pp-ink);
+    color: var(--pp-white);
+    font: 800 19px/1 var(--pp-font-display);
+    letter-spacing: -0.3px;
+  }
+  &__secondary {
+    height: 50px;
+    border: none;
+    border-radius: var(--pp-radius-card);
+    background: transparent;
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--pp-accent-ink);
+    &--danger {
+      color: var(--pp-danger);
+    }
+  }
+  &__note {
+    margin: 2px 0 0;
+    font-size: 12px;
+    line-height: 1.4;
+    color: var(--pp-text-3);
+  }
+}
+
+.pp-progress {
+  align-self: stretch;
+  margin-top: 18px;
+  padding: 14px 16px;
+  border-radius: 18px;
+  background: var(--pp-surface);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  text-align: left;
+  &__row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--pp-text-2);
+    .pp-icon {
+      color: var(--pp-accent-ink);
+    }
+  }
+  &__left {
+    flex: 1;
+  }
+  &__count {
+    color: var(--pp-text-3);
+  }
+  &__bar {
+    appearance: none;
+    display: block;
+    width: 100%;
+    height: 8px;
+    border: none;
+    border-radius: var(--pp-radius-pill);
+    overflow: hidden;
+    background: var(--pp-border);
+    &::-webkit-progress-bar {
+      background: var(--pp-border);
+      border-radius: var(--pp-radius-pill);
+    }
+    &::-webkit-progress-value {
+      background: var(--pp-accent);
+      border-radius: var(--pp-radius-pill);
+    }
+    &::-moz-progress-bar {
+      background: var(--pp-accent);
+      border-radius: var(--pp-radius-pill);
+    }
+  }
 }

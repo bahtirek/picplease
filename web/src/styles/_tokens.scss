@@ -1,0 +1,16 @@
+// From designs/tokens.css. System fonts only (decision 10): no Bricolage Grotesque or Inter files.
+:root {
+  --pp-font-display: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --pp-font-body: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+
+  --pp-radius-sheet: 32px;
+  --pp-radius-card: 20px;
+  --pp-radius-tile: 16px;
+  --pp-radius-pill: 999px;
+
+  --pp-button-h: 60px;
+  --pp-icon-button: 44px;
+  --pp-gutter: 24px;
+  --pp-frame-w: 480px;
+  --pp-scrim: rgba(22, 18, 31, 0.48);
+}

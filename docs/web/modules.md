@@ -1,21 +1,36 @@
 # Web: modules
 
-All under `web/src/`. One file, one job.
+All under `web/src/`. One file, one job. The helper flow is described here; the traveler flow comes with slices A3 to A5 (docs/web/plan.md).
 
+## Shared
 | File | Job |
 |---|---|
-| main.ts | Wiring only: config, store, ApiClient, TokenStore, then `start` |
-| startup.ts | Start-up: parse link, claim (or reuse the tab's stored token after a reload), choose first screen; claim errors become a `codeProblem` reason (`used`, `invalid`, `unreachable`) |
-| tokenStore.ts | Helper token and limits in sessionStorage, keyed by session id; memory only if storage is blocked |
-| state.ts | Single state object and a tiny subscribe function; screen state names from flow-and-states.md |
-| linkParser.ts | Extract session id from the path and secret from the fragment; clear the fragment |
-| lifecycle.ts | Visibility, pagehide, idle timer; grace finish that outlives the page (`fetch` keepalive, `sendBeacon` fallback, JSON `{token, graceSeconds}`), resume, camera pause and reopen |
-| api.ts | fetch wrappers for claim, photos, confirm, finish, resume; maps `{code,message}` errors to `ApiError` with a typed `code` (the body's code wins, the HTTP status is the fallback; no answer or a timeout is `NETWORK`) |
-| camera.ts | getUserMedia (rear camera, `ideal`), attach to the viewfinder (muted, inline), stop tracks, capture frame; `enableCamera` moves to shooting or noCamera with a `cameraProblem` (`denied` or `unavailable`) |
-| compressor.ts | Canvas resize (one draw, already scaled to 4032 px) and JPEG encode at 0.8, then 0.5 and 0.35 only if over the size limit; returns a Blob under the limit and releases the canvas |
-| uploader.ts | Max in flight from the claim limits (counted locally), compress and URL request in parallel, PUT to R2 with exactly the signed headers, confirm, retries; reports counts (`inFlight`, `sent`, `failed`) and a stop reason (`finished` = no new photos, those with a URL finish; `gone` = abort everything) |
-| realtime.ts | Optional WebSocket, first-message auth, close codes 4401 and 4410 (ended, no retry), `snapshot`, `session.finished`, `session.ended`; other closes reconnect after 1 to 30 s with jitter |
-| flow.ts | Actions after the claim: allowCamera, shoot (offline, full, stopped), finishTapped, sessionFinished, sessionEnded, setOnline; owns the uploader and the camera stream |
-| screens/ | One small file per screen state, plain DOM, no framework; `render.ts` mounts the current one, `text.ts` holds every string (from ui-wording.md), `getApp.ts` the store links, `dom.ts` the element helper |
+| main.ts, route.ts | Pick the flow from the path; for `/s/<id>#<secret>` read and clear the secret, then lazy-load the helper chunk |
+| text.ts | Every string, from docs/mobile/ui-wording.md |
+| core/api.ts | fetch wrappers; `{code,message}` errors become `ApiError` with a typed `code` (no answer or a timeout is `NETWORK`) |
+| core/realtime.ts | Generic WebSocket: first-message auth, close 4401 and 4410 (gone, no retry), reconnect with jitter reset by a snapshot |
+| environments/ | API base, WebSocket URL, store links (public values) |
+| styles/ | Global SCSS only (CSP `style-src 'self'`): `_themes.scss` and `_tokens.scss` from designs/, `base.scss` (layout, buttons, chips, banners, dialog, animations, illustration colour classes), `helper.scss`, `traveler.scss` |
 
-Dependencies point downward: screens use state and the modules; modules never import screens.
+## Helper (`helper/`)
+| File | Job |
+|---|---|
+| helperFlow.ts | Entry of the lazy chunk: builds the store and the modules, wires the camera input, online and offline events, lifecycle, realtime and thumbnails, bootstraps the Angular screens, then runs startup |
+| linkParser.ts | Session id from the path, secret from the fragment; clears the fragment |
+| state.ts | One state object in an Angular signal, with get, set and subscribe for the modules (screens, sheets and flags in flow-and-states.md) |
+| startup.ts | Claim (Opening meanwhile), or reuse the tab's token and stored photos after a reload; claim errors become a `codeProblem` reason; Try again |
+| flow.ts | Actions after the claim: openCamera, photoPicked (fresh check, encode, queue), finishTapped, finishAnyway, retryFailed, dismissSheet, finish, sessionFinished, sessionEnded, setOnline, pageReturned |
+| cameraInput.ts | The visually hidden file input with `capture`; reports the photo or the cancel |
+| photoTime.ts | Capture time from EXIF, else `lastModified`; the 60 s freshness rule |
+| compressor.ts | Decode with orientation, encode to JPEG under the size limit, and the grid thumbnail |
+| photoStore.ts | Photos not yet confirmed in IndexedDB (`picplease-helper`), memory if IndexedDB fails |
+| uploader.ts | The queue: waiting, sending, sent, failed; `maxInFlight` slots; offline waits; retries for about a minute; Retry with a new URL |
+| tokenStore.ts | Token, limits and sent count in sessionStorage, keyed by session id |
+| lifecycle.ts | Visibility, pagehide, `beforeunload`, the camera-app exception, grace finish, resume, idle finish |
+| realtime.ts | Maps the helper's WebSocket messages onto flow |
+| wiring.ts | Store watchers: one socket per session token; thumbnail URLs follow the photos |
+| thumbs.ts | Object URLs for the thumbnails, revoked when a photo leaves |
+| device.ts | iPhone or iPad (the Use Photo hint) |
+| screens/ | Standalone OnPush components: `helperApp` (picks the screen), `openingScreen`, `introScreen`, `shootingScreen` (also wrappingUp), `photoTile`, `thanksScreen`, `problemScreen` (code problems and Session ended), `sheetDialog` (native `<dialog>`), and the shared `brand`, `promo`, `icon`, `scenes` (the design's illustrations); `context.ts` is the injection token with the state signal and the actions |
+
+Dependencies point downward: components read the state and call the actions in `screens/context.ts`; modules never import components.
