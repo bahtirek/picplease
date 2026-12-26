@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en" data-theme="mint">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PicPlease · 5 photos already sending</title>
+<!-- Change data-theme on <html> to any theme in themes.css -->
+<link rel="stylesheet" href="../themes.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&amp;family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:var(--pp-ink)}a:hover{color:var(--pp-accent)}
+@keyframes ppSpin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+.pp-spin{animation:ppSpin 1s linear infinite}
+@keyframes ppBob{0%,100%{transform:translateY(0) rotate(0deg)}50%{transform:translateY(-4px) rotate(-2deg)}}
+.pp-bob{transform-box:fill-box;transform-origin:50% 100%;animation:ppBob 3.5s ease-in-out infinite}
+@keyframes ppDriftX{0%,100%{transform:translateX(0)}50%{transform:translateX(14px)}}
+.pp-drift-x{animation:ppDriftX 9s ease-in-out infinite}
+@keyframes ppFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+.pp-float{animation:ppFloat 5s ease-in-out infinite}
+@keyframes ppSheetUp{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}@keyframes ppFade{from{opacity:0}to{opacity:1}}.pp-sheet-in{animation:ppSheetUp .35s cubic-bezier(.2,.8,.2,1) both}.pp-fade-in{animation:ppFade .25s ease-out both}@keyframes ppSpin{to{transform:rotate(360deg)}}.pp-spin{animation:ppSpin 1s linear infinite;transform-origin:center}@keyframes ppShimmer{0%{opacity:.55}50%{opacity:1}100%{opacity:.55}}.pp-shimmer{animation:ppShimmer 1.4s ease-in-out infinite}
+@media (prefers-reduced-motion: reduce){*{animation:none !important}}
+</style>
+</head>
+<body>
+<div style="position: relative; width: 390px; height: 844px; overflow: hidden; background: var(--pp-white); font-family: Inter, system-ui, sans-serif; color: var(--pp-ink)">
+  <svg width="390" height="360" viewBox="0 -110 390 360" aria-hidden="true" style="position: absolute; left: 0; top: 0">
+    <rect y="-110" width="390" height="360" style="fill: var(--pp-art-21)"/><g class="pp-drift-x" style="fill: var(--pp-white)"><ellipse cx="290" cy="-46" rx="30" ry="9"/><ellipse cx="304" cy="-56" rx="15" ry="11"/><ellipse cx="70" cy="-20" rx="24" ry="7"/></g>
+    <circle cx="304" cy="96" r="36" style="fill: var(--pp-art-19)"/>
+    <g class="pp-drift-x" style="fill: var(--pp-white)"><ellipse cx="96" cy="108" rx="34" ry="10"/><ellipse cx="110" cy="98" rx="17" ry="12"/><ellipse cx="230" cy="70" rx="24" ry="8"/></g>
+    <path class="pp-float" d="M60 80 q6 -6 12 0 q6 -6 12 0 M150 120 q5 -5 10 0 q5 -5 10 0" fill="none" stroke-width="2" stroke-linecap="round" style="stroke: var(--pp-ink-deep)"/>
+    <rect y="158" width="390" height="92" style="fill: var(--pp-art-05)"/>
+    <path d="M20 182 h60 M120 196 h70 M250 186 h60 M60 214 h80 M300 210 h60" stroke-width="4" stroke-linecap="round" style="stroke: var(--pp-art-08)"/>
+    <g class="pp-bob"><path d="M196 92 V164" stroke-width="3" style="stroke: var(--pp-ink-deep)"/>
+    <path d="M194 98 V160 H148 Z" style="fill: var(--pp-white)"/>
+    <path d="M199 104 V160 H236 Z" style="fill: var(--pp-art-20)"/>
+    <path d="M140 166 H252 L236 184 H156 Z" style="fill: var(--pp-art-17)"/></g>
+  </svg>
+
+  <header style="position: absolute; top: 20px; left: 24px; display: flex; align-items: center; gap: 8px; height: 44px">
+    <div style="width: 28px; height: 28px; border-radius: 9px; background: var(--pp-accent); display: flex; align-items: center; justify-content: center">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="stroke: var(--pp-on-accent)"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+    </div>
+    <span style="font-family: 'Bricolage Grotesque', Inter, sans-serif; font-weight: 800; font-size: 18px; letter-spacing: -0.4px">PicPlease</span>
+  </header>
+
+  <div style="position: absolute; left: 0; right: 0; top: 236px; bottom: 0; box-sizing: border-box; padding: 26px 24px 28px; background: var(--pp-white); border-radius: 32px 32px 0 0; display: flex; flex-direction: column">
+    <h1 style="margin: 0; font-family: 'Bricolage Grotesque', Inter, sans-serif; font-weight: 800; font-size: 34px; line-height: 1.05; letter-spacing: -1px">Nice shots!</h1>
+    <div style="margin-top: 12px; display: flex; flex-wrap: wrap; gap: 8px" role="status" aria-live="polite"><span style="display: flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 999px; background: var(--pp-highlight-soft); font-size: 13px; font-weight: 600; color: var(--pp-on-highlight)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="stroke: var(--pp-on-highlight)"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>1 sent</span><span style="display: flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 999px; background: var(--pp-surface-2); font-size: 13px; font-weight: 600; color: var(--pp-accent-ink)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="stroke: var(--pp-accent-ink)"><path d="M12 3a9 9 0 1 0 9 9"/></svg>5 sending</span></div>
+    <div style="margin-top: 20px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px">
+      <!-- Shots: placeholder art; real ones are local previews. -->
+        <div style="position: relative">
+          <svg role="img" aria-label="Photo 1, sent" viewBox="0 0 90 90" preserveAspectRatio="xMidYMid slice" style="width: 100%; aspect-ratio: 1 / 1; border-radius: 16px; display: block">
+            <rect width="90" height="90" fill="#FFD1E3"/>
+            <circle cx="66" cy="22" r="10" style="fill: var(--pp-white)"/>
+            <path d="M0 64 L26 34 L44 52 L60 40 L90 66 L90 90 L0 90 Z" style="fill: var(--pp-accent)"/>
+            <circle cx="40" cy="62" r="6" style="fill: var(--pp-ink)"/>
+            <path d="M30 84 C30 70 50 70 50 84 Z" style="fill: var(--pp-ink)"/>
+          </svg>
+          
+            <span style="position: absolute; right: 8px; bottom: 8px; width: 28px; height: 28px; border-radius: 999px; background: var(--pp-highlight); display: flex; align-items: center; justify-content: center">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="stroke: var(--pp-ink)"><path d="M5 12l5 5 9-10"/></svg>
+            </span>
+          
+          
+          
+          
+        </div>
+        <div style="position: relative">
+          <svg role="img" aria-label="Photo 2, sending" viewBox="0 0 90 90" preserveAspectRatio="xMidYMid slice" style="width: 100%; aspect-ratio: 1 / 1; border-radius: 16px; display: block">
+            <rect width="90" height="90" style="fill: var(--pp-art-21)"/>
+            <circle cx="66" cy="22" r="10" style="fill: var(--pp-art-16)"/>
+            <path d="M0 64 L26 34 L44 52 L60 40 L90 66 L90 90 L0 90 Z" style="fill: var(--pp-accent-ink)"/>
+            <circle cx="40" cy="62" r="6" style="fill: var(--pp-ink)"/>
+            <path d="M30 84 C30 70 50 70 50 84 Z" style="fill: var(--pp-ink)"/>
+          </svg>
+          
+          
+            <span style="position: absolute; right: 8px; bottom: 8px; width: 28px; height: 28px; border-radius: 999px; background: var(--pp-white); display: flex; align-items: center; justify-content: center">
+              <svg class="pp-spin" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke-width="3" stroke-linecap="round" aria-hidden="true" style="stroke: var(--pp-accent-deep)"><path d="M12 3a9 9 0 1 0 9 9"/></svg>
+            </span>
+          
+          
+          
+        </div>
+        <div style="position: relative">
+          <svg role="img" aria-label="Photo 3, sending" viewBox="0 0 90 90" preserveAspectRatio="xMidYMid slice" style="width: 100%; aspect-ratio: 1 / 1; border-radius: 16px; display: block">
+            <rect width="90" height="90" style="fill: var(--pp-art-13)"/>
+            <circle cx="66" cy="22" r="10" style="fill: var(--pp-art-23)"/>
+            <path d="M0 64 L26 34 L44 52 L60 40 L90 66 L90 90 L0 90 Z" style="fill: var(--pp-art-01)"/>
+            <circle cx="40" cy="62" r="6" style="fill: var(--pp-ink)"/>
+            <path d="M30 84 C30 70 50 70 50 84 Z" style="fill: var(--pp-ink)"/>
+          </svg>
+          
+          
+            <span style="position: absolute; right: 8px; bottom: 8px; width: 28px; height: 28px; border-radius: 999px; background: var(--pp-white); display: flex; align-items: center; justify-content: center">
+              <svg class="pp-spin" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke-width="3" stroke-linecap="round" aria-hidden="true" style="stroke: var(--pp-accent-deep)"><path d="M12 3a9 9 0 1 0 9 9"/></svg>
+            </span>
+          
+          
+          
+        </div>
+        <div style="position: relative">
+          <svg role="img" aria-label="Photo 4, sending" viewBox="0 0 90 90" preserveAspectRatio="xMidYMid slice" style="width: 100%; aspect-ratio: 1 / 1; border-radius: 16px; display: block">
+            <rect width="90" height="90" style="fill: var(--pp-surface-4)"/>
+            <circle cx="66" cy="22" r="10" style="fill: var(--pp-highlight)"/>
+            <path d="M0 64 L26 34 L44 52 L60 40 L90 66 L90 90 L0 90 Z" style="fill: var(--pp-ink-deep)"/>
+            <circle cx="40" cy="62" r="6" style="fill: var(--pp-ink)"/>
+            <path d="M30 84 C30 70 50 70 50 84 Z" style="fill: var(--pp-ink)"/>
+          </svg>
+          
+          
+            <span style="position: absolute; right: 8px; bottom: 8px; width: 28px; height: 28px; border-radius: 999px; background: var(--pp-white); display: flex; align-items: center; justify-content: center">
+              <svg class="pp-spin" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke-width="3" stroke-linecap="round" aria-hidden="true" style="stroke: var(--pp-accent-deep)"><path d="M12 3a9 9 0 1 0 9 9"/></svg>
+            </span>
+          
+          
+          
+        </div>
+        <div style="position: relative">
+          <svg role="img" aria-label="Photo 5, sending" viewBox="0 0 90 90" preserveAspectRatio="xMidYMid slice" style="width: 100%; aspect-ratio: 1 / 1; border-radius: 16px; display: block">
+            <rect width="90" height="90" fill="#FFE9A8"/>
+            <circle cx="66" cy="22" r="10" style="fill: var(--pp-white)"/>
+            <path d="M0 64 L26 34 L44 52 L60 40 L90 66 L90 90 L0 90 Z" fill="#7A5C43"/>
+            <circle cx="40" cy="62" r="6" style="fill: var(--pp-ink)"/>
+            <path d="M30 84 C30 70 50 70 50 84 Z" style="fill: var(--pp-ink)"/>
+          </svg>
+          
+          
+            <span style="position: absolute; right: 8px; bottom: 8px; width: 28px; height: 28px; border-radius: 999px; background: var(--pp-white); display: flex; align-items: center; justify-content: center">
+              <svg class="pp-spin" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke-width="3" stroke-linecap="round" aria-hidden="true" style="stroke: var(--pp-accent-deep)"><path d="M12 3a9 9 0 1 0 9 9"/></svg>
+            </span>
+          
+          
+          
+        </div>
+        <div style="position: relative">
+          <svg role="img" aria-label="Photo 6, sending" viewBox="0 0 90 90" preserveAspectRatio="xMidYMid slice" style="width: 100%; aspect-ratio: 1 / 1; border-radius: 16px; display: block">
+            <rect width="90" height="90" fill="#D7F5E9"/>
+            <circle cx="66" cy="22" r="10" fill="#FF8FB1"/>
+            <path d="M0 64 L26 34 L44 52 L60 40 L90 66 L90 90 L0 90 Z" style="fill: var(--pp-accent-ink)"/>
+            <circle cx="40" cy="62" r="6" style="fill: var(--pp-ink)"/>
+            <path d="M30 84 C30 70 50 70 50 84 Z" style="fill: var(--pp-ink)"/>
+          </svg>
+          
+          
+            <span style="position: absolute; right: 8px; bottom: 8px; width: 28px; height: 28px; border-radius: 999px; background: var(--pp-white); display: flex; align-items: center; justify-content: center">
+              <svg class="pp-spin" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke-width="3" stroke-linecap="round" aria-hidden="true" style="stroke: var(--pp-accent-deep)"><path d="M12 3a9 9 0 1 0 9 9"/></svg>
+            </span>
+          
+          
+          
+        </div>
+    </div>
+
+    <div style="flex-grow: 1"></div>
+
+    <p role="status" style="margin: 0 0 12px; text-align: center; font-size: 13px; line-height: 1.4; color: var(--pp-text-2)"><strong style="color: var(--pp-ink)">5 photos are sending.</strong> You can take another in a moment.</p>
+    <button type="button" disabled aria-disabled="true" style="opacity: 0.35; cursor: default; height: 60px; border: none; border-radius: 20px; background: var(--pp-ink); color: var(--pp-white); font-family: 'Bricolage Grotesque', Inter, sans-serif; font-size: 20px; font-weight: 800; letter-spacing: -0.3px; display: flex; align-items: center; justify-content: center; gap: 10px; cursor: pointer">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="stroke: var(--pp-highlight)"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+      Take another
+    </button>
+    <button type="button" style="margin-top: 10px; height: 52px; border-radius: 20px; border: 2px solid var(--pp-ink); background: transparent; font-family: Inter, sans-serif; font-size: 16px; font-weight: 700; color: var(--pp-ink); cursor: pointer">Finish</button>
+  </div>
+</div>
+</body>
+</html>

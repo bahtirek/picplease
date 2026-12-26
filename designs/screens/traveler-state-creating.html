@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en" data-theme="mint">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PicPlease · Creating</title>
+<!-- Change data-theme on <html> to any theme in themes.css -->
+<link rel="stylesheet" href="../themes.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&amp;family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:var(--pp-ink)}a:hover{color:var(--pp-accent)}
+@keyframes ppFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+.pp-float{animation:ppFloat 5s ease-in-out infinite}.pp-float2{animation:ppFloat 6.5s ease-in-out infinite}
+@keyframes ppDriftX{0%,100%{transform:translateX(0)}50%{transform:translateX(14px)}}
+.pp-drift-x{animation:ppDriftX 9s ease-in-out infinite}
+@keyframes ppSheetUp{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}@keyframes ppFade{from{opacity:0}to{opacity:1}}.pp-sheet-in{animation:ppSheetUp .35s cubic-bezier(.2,.8,.2,1) both}.pp-fade-in{animation:ppFade .25s ease-out both}@keyframes ppSpin{to{transform:rotate(360deg)}}.pp-spin{animation:ppSpin 1s linear infinite;transform-origin:center}@keyframes ppShimmer{0%{opacity:.55}50%{opacity:1}100%{opacity:.55}}.pp-shimmer{animation:ppShimmer 1.4s ease-in-out infinite}
+@media (prefers-reduced-motion: reduce){*{animation:none !important}}
+</style>
+</head>
+<body>
+<div style="position: relative; width: 390px; height: 844px; overflow: hidden; background: var(--pp-white); font-family: Inter, system-ui, sans-serif; color: var(--pp-ink)">
+  <svg width="390" height="360" viewBox="0 0 390 360" aria-hidden="true" style="position: absolute; left: 0; top: 0">
+    <rect width="390" height="360" style="fill: var(--pp-art-22)"/>
+    <circle cx="282" cy="150" r="48" fill="#FFF1B8"/>
+    <g class="pp-drift-x" style="fill: var(--pp-white)"><ellipse cx="200" cy="78" rx="34" ry="11"/><ellipse cx="214" cy="68" rx="18" ry="13"/><ellipse cx="190" cy="70" rx="13" ry="9"/><ellipse cx="62" cy="168" rx="30" ry="9"/><ellipse cx="74" cy="160" rx="14" ry="10"/></g>
+    <path d="M0 232 L62 170 L112 206 L172 140 L240 202 L300 160 L390 216 V360 H0 Z" style="fill: var(--pp-art-15)"/>
+    <path d="M0 262 L82 200 L142 246 L212 184 L292 252 L342 222 L390 246 V360 H0 Z" style="fill: var(--pp-art-12)"/>
+    <path d="M212 184 L197 198 L205 197 L212 204 L219 197 L227 199 Z" style="fill: var(--pp-white)"/>
+    <path d="M82 200 L70 210 L77 210 L82 215 L88 209 L94 210 Z" style="fill: var(--pp-white)"/>
+    <rect y="282" width="390" height="78" style="fill: var(--pp-art-05)"/>
+    <rect x="236" y="300" width="70" height="3" rx="1.5" opacity="0.45" style="fill: var(--pp-white)"/>
+    <rect x="258" y="312" width="40" height="3" rx="1.5" opacity="0.45" style="fill: var(--pp-white)"/>
+    <polygon points="12,296 28,248 44,296" style="fill: var(--pp-ink-deep)"/><polygon points="36,298 54,236 72,298" style="fill: var(--pp-ink-deep)"/><polygon points="66,296 80,256 94,296" style="fill: var(--pp-ink-deep)"/>
+    <g class="pp-float"><g transform="translate(96 98)"><path d="M0 -26 C16 -26 26 -14 26 0 C26 14 12 24 6 30 L-6 30 C-12 24 -26 14 -26 0 C-26 -14 -16 -26 0 -26 Z" style="fill: var(--pp-art-17)"/><path d="M0 -26 C8 -26 10 -10 10 0 C10 14 6 24 3 30 L-3 30 C-6 24 -10 14 -10 0 C-10 -10 -8 -26 0 -26 Z" style="fill: var(--pp-art-20)"/><path d="M-6 30 L-5 40 M6 30 L5 40" stroke-width="1.5" style="stroke: var(--pp-ink-deep)"/><rect x="-6" y="40" width="12" height="9" rx="2" style="fill: var(--pp-art-10)"/></g></g>
+    <g class="pp-float2"><g transform="translate(326 58) scale(0.55)"><path d="M0 -26 C16 -26 26 -14 26 0 C26 14 12 24 6 30 L-6 30 C-12 24 -26 14 -26 0 C-26 -14 -16 -26 0 -26 Z" style="fill: var(--pp-accent)"/><path d="M0 -26 C8 -26 10 -10 10 0 C10 14 6 24 3 30 L-3 30 C-6 24 -10 14 -10 0 C-10 -10 -8 -26 0 -26 Z" style="fill: var(--pp-highlight)"/><path d="M-6 30 L-5 40 M6 30 L5 40" stroke-width="2" style="stroke: var(--pp-ink-deep)"/><rect x="-6" y="40" width="12" height="9" rx="2" style="fill: var(--pp-art-10)"/></g></g>
+  </svg>
+
+  <header style="position: absolute; top: 20px; left: 24px; display: flex; align-items: center; gap: 10px; height: 44px">
+    <div style="width: 36px; height: 36px; border-radius: 12px; background: var(--pp-accent); display: flex; align-items: center; justify-content: center">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="stroke: var(--pp-on-accent)"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+    </div>
+    <span style="font-family: 'Bricolage Grotesque', Inter, sans-serif; font-weight: 800; font-size: 22px; letter-spacing: -0.5px">PicPlease</span>
+  </header>
+
+  <div style="position: absolute; left: 0; right: 0; top: 326px; bottom: 0; box-sizing: border-box; padding: 28px 24px 28px; background: var(--pp-white); border-radius: 32px 32px 0 0; display: flex; flex-direction: column">
+    <h1 style="margin: 0; font-family: 'Bricolage Grotesque', Inter, sans-serif; font-weight: 800; font-size: 34px; line-height: 1.05; letter-spacing: -1px">Let a stranger take your photo with their phone.</h1>
+
+    <div style="margin-top: 14px; align-self: flex-start; display: flex; align-items: center; gap: 8px; padding: 7px 12px; border-radius: 999px; background: var(--pp-highlight-soft); font-size: 13px; font-weight: 600; color: var(--pp-on-highlight)">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="stroke: var(--pp-on-highlight)"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"/><path d="M9 12l2 2 4-4"/></svg>
+      No account · Nothing stays on their phone
+    </div>
+
+    <ol aria-label="How it works" style="margin: 14px 0 0; padding: 10px 6px; list-style: none; border-radius: 20px; background: var(--pp-surface); display: flex; gap: 4px"><li style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center"><span style="width: 32px; height: 32px; border-radius: 999px; background: var(--pp-surface-2); display: flex; align-items: center; justify-content: center"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="stroke: var(--pp-accent-ink)"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><path d="M14 14h2v2h-2zM18 18h2v2h-2zM14 20h2M20 14v2"/></svg></span><span style="font-size: 12px; line-height: 1.3; font-weight: 600; color: var(--pp-text-2)">1. Show your QR code</span></li><li style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center"><span style="width: 32px; height: 32px; border-radius: 999px; background: var(--pp-surface-2); display: flex; align-items: center; justify-content: center"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="stroke: var(--pp-accent-ink)"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span><span style="font-size: 12px; line-height: 1.3; font-weight: 600; color: var(--pp-text-2)">2. They take the shot</span></li><li style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center"><span style="width: 32px; height: 32px; border-radius: 999px; background: var(--pp-surface-2); display: flex; align-items: center; justify-content: center"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="stroke: var(--pp-accent-ink)"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M10 12l2 2 3-4"/></svg></span><span style="font-size: 12px; line-height: 1.3; font-weight: 600; color: var(--pp-text-2)">3. Photos land on your phone</span></li></ol>
+
+    <div style="flex-grow: 1"></div>
+
+    <button type="button" disabled aria-busy="true" style="opacity: 0.85; cursor: default; flex-shrink: 0; height: 60px; border: none; border-radius: 20px; background: var(--pp-ink); color: var(--pp-white); font-family: 'Bricolage Grotesque', Inter, sans-serif; font-size: 20px; font-weight: 800; letter-spacing: -0.3px; display: flex; align-items: center; justify-content: center; gap: 10px; cursor: pointer">
+      <svg class="pp-spin" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="stroke: var(--pp-white)"><path d="M12 3a9 9 0 1 0 9 9"/></svg>
+      Creating…
+    </button>
+
+    <div style="margin-top: 12px; padding: 12px 16px; border-radius: 20px; background: var(--pp-surface); display: flex; flex-direction: column; gap: 10px">
+      <span style="font-size: 14px; font-weight: 600">Get the app for auto-save to Photos</span>
+      <div style="display: flex; gap: 10px">
+        <a href="#" style="flex: 1; height: 44px; border-radius: 14px; background: var(--pp-white); color: var(--pp-accent-ink); font-size: 14px; font-weight: 600; text-decoration: none; display: flex; align-items: center; justify-content: center">App Store</a>
+        <a href="#" style="flex: 1; height: 44px; border-radius: 14px; background: var(--pp-white); color: var(--pp-accent-ink); font-size: 14px; font-weight: 600; text-decoration: none; display: flex; align-items: center; justify-content: center">Google Play</a>
+      </div>
+    </div>
+
+    <nav style="margin-top: 10px; display: flex; justify-content: center; gap: 18px; font-size: 13px">
+      <a href="#" style="color: var(--pp-text-3); text-decoration: none">Privacy</a>
+      <a href="#" style="color: var(--pp-text-3); text-decoration: none">How it works</a>
+    </nav>
+  </div>
+</div>
+</body>
+</html>

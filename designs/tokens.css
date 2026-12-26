@@ -1,0 +1,25 @@
+/* PicPlease · non-color tokens (shared by every theme). Colors live in themes.css. */
+:root {
+  --pp-font-display: 'Bricolage Grotesque', Inter, sans-serif; /* headings and buttons, weight 800 */
+  --pp-font-body: Inter, system-ui, sans-serif;                /* body, weights 400 to 700 */
+  --pp-h1: 800 34px/1.1 var(--pp-font-display);   /* letter-spacing -1px */
+  --pp-h2: 800 32px/1.1 var(--pp-font-display);   /* letter-spacing -1px */
+  --pp-button: 800 20px/1 var(--pp-font-display); /* letter-spacing -0.3px */
+  --pp-body: 400 15px/1.45 var(--pp-font-body);
+  --pp-small: 600 13px/1.4 var(--pp-font-body);
+  --pp-tiny: 600 12px/1.3 var(--pp-font-body);
+
+  --pp-radius-sheet: 32px;   /* white sheet top corners: 32px 32px 0 0 */
+  --pp-radius-card: 20px;    /* cards and main buttons */
+  --pp-radius-tile: 16px;    /* photo thumbnails */
+  --pp-radius-pill: 999px;
+
+  --pp-button-h: 60px;
+  --pp-icon-button: 44px;    /* minimum tap target */
+  --pp-gutter: 24px;         /* side padding */
+  --pp-frame-w: 390px;       /* design frame: 390 x 844 (iPhone 14/15) */
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; }
+}

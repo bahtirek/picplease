@@ -8,7 +8,8 @@ Read docs/web/plan.md first (the move to Angular, slices A1 to A6). web/ was cre
 - `src/main.ts` picks the flow from the path (`src/route.ts`, with `src/helper/linkParser.ts`); each flow is its own lazy chunk (`src/helper/`, `src/traveler/`). Never import one flow from the other or from `main.ts` statically.
 - Styles only in the global SCSS under `src/styles/`: no component `styles` or `styleUrls`, critical CSS inlining stays off (CSP `style-src 'self'`).
 - Gzip JS plus CSS stays under 80 KB per flow (start-up files, global CSS and the flow's chunks).
-- Camera stream only: no file inputs, no gallery.
+- Helper photos come from the phone's camera app (file input with `capture`); photos older than about 60 s are rejected as gallery picks (docs/web/plan.md, decision 9).
+- Fonts: system font stack only. No inline styles, not even in SVGs (classes in global SCSS).
 - Tokens in sessionStorage only, never in a URL. Never log tokens or secrets. Remove the secret from the address bar before the helper flow loads.
 - Only wording from docs/mobile/ui-wording.md, kept in `src/text.ts` (A2 ports it from web-old/src/screens/text.ts).
 - Config comes from `src/environments/` (`environment.ts` production, `environment.development.ts` for `ng serve`). Values are public.

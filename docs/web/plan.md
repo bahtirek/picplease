@@ -16,6 +16,16 @@ picplease.app runs both flows in the browser, with no app needed:
 5. **If the native app is installed, open it**, for the traveler and the helper.
 6. **Traveler path is `/ask`** for the web page and for the open-the-app link.
 7. **Wording:** Claude drafts the traveler web rows; the owner approves them (proposed rows in docs/mobile/ui-wording.md).
+8. **New design for both flows** (owner, 2026-12-24): the owner provides a new theme and new screen layouts for the helper and the traveler. A2 builds the helper screens from it (not today's markup and style.css) and puts the shared theme in `styles/base.scss`; A4 and A5 use the same theme. Any changed text goes into ui-wording.md with owner approval. The helper is still built first (A2 before A3 to A5).
+9. **Helper uses the phone's own camera app** (owner, 2026-12-25; replaces the camera-stream-only rule for the web page): a file input with `accept="image/*"` and `capture="environment"` opens the native camera, so zoom, flash, lens switching and tap to focus come free. Photos must come from the camera: a photo whose timestamp is more than about 60 s old is rejected as a gallery pick. The timestamp is the photo's EXIF capture time when present, else `File.lastModified` (proposed, A2); a photo with no time at all is accepted (owner, 2026-12-25). The native apps are unchanged.
+10. **System fonts** (owner, 2026-12-25): no Google Fonts and no font files; the design's Bricolage Grotesque and Inter fall back to the system font stack.
+11. **No inline styles from the design** (owner, 2026-12-25): the handoff's `style="…"` attributes, including `fill: var(--pp-art-NN)` in the SVGs, become classes in global SCSS, so the CSP stays `style-src 'self'`.
+12. **Modals with native `<dialog>`** (owner, 2026-12-25): no `@angular/cdk`.
+13. **Design wording** (owner, 2026-12-25): the design's texts differ from ui-wording.md because of the native camera; they replace the helper rows in ui-wording.md in A2.
+14. **One theme: Mint** (owner, 2026-12-25): `data-theme="mint"` fixed in index.html, no theme picker; the other themes stay in themes.css.
+15. **No dark mode** (owner, 2026-12-25): the page is light only, as the design's themes are.
+16. **Helper states from the design** (owner, 2026-12-25): offline keeps Take another on and queues photos in IndexedDB until confirmed (deleted once confirmed, at Finish, and when a new session starts); Upload failed has Retry (a new upload URL per failed photo); Take another is disabled while 5 photos are sending; No connection at start has Try again; Opening shows while the claim runs; Finish with failed photos says how many did not send; Try PicPlease links to `/ask`. Photo size stays 4032 px at JPEG 0.8 (0.5, 0.35 over 5 MB).
+Design handoff: designs/README.md (screens, themes.css, tokens.css, screenshots).
 
 ## One app, two flows
 One Angular app (standalone components, zoneless, signals), no router. `main.ts` decides the flow from the address before anything else runs:
@@ -84,7 +94,7 @@ One slice per fresh Claude Code session. Plan first, then edit. Run the area's t
 | Slice | Goal | Docs to read |
 |---|---|---|
 | A1 | Angular scaffold in web/: check the latest Angular supports Node 24 and TypeScript 6 (ask if not), zoneless, SCSS, Vitest (happy-dom), ESLint, Prettier, environment files, `main.ts` path switch with two placeholder lazy flows, per-flow size check at 80 KB, dist check passes; web/CLAUDE.md rules and commands updated | plan.md |
-| A2 | Helper on Angular: port the modules from web-old/src into `core/` and `helper/` with their tests (`linkParser` is already in `helper/`), screens as components with the same states and wording, global SCSS; same behaviour as today | plan.md, flow-and-states.md, modules.md |
+| A2 | Helper on Angular: port the modules from web-old/src into `core/` and `helper/` with their tests (`linkParser` is already in `helper/`), screens as components from the owner's new design (decision 8), same states, wording from ui-wording.md, global SCSS with the shared theme; same behaviour as today | plan.md, flow-and-states.md, modules.md |
 | A3 | Traveler core: requester API calls, token store, ledger, requester store with the states above, requester realtime, restore after reload | plan.md, docs/mobile/requester.md, api-usage.md |
 | A4 | Traveler screens up to the claim: home, creating, QR with countdown and wake lock, Nobody scanned, Cancel (revoke), create-failed texts | plan.md, docs/mobile/ui-wording.md |
 | A5 | Receiving: download, decode check, grid, Save (share or download), ack after save, Stop sheet, stopped, summary, leave prompt | plan.md, docs/mobile/requester.md |

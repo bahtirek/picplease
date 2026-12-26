@@ -1,0 +1,359 @@
+/* PicPlease themes. Generated from the canvas palettes: each block reproduces one canvas page exactly.
+   Switch with <html data-theme="ocean">. Semantic tokens first; --pp-art-* are illustration colors. */
+
+/* Violet Pop (default) */
+:root, [data-theme="violet"] {
+  color-scheme: light;
+  --pp-accent: #6B3BFF;
+  --pp-accent-ink: #3A1FA8;
+  --pp-accent-soft: #B9A8F5;
+  --pp-accent-deep: #6B3BFF;
+  --pp-on-accent: #FFFFFF;
+  --pp-on-accent-muted: #F1EDFF;
+  --pp-on-accent-glass: rgba(255,255,255,0.18);
+  --pp-ink: #16121F;
+  --pp-ink-deep: #2A1F4D;
+  --pp-text-2: #3D3752;
+  --pp-text-3: #5A5470;
+  --pp-surface: #F7F5FF;
+  --pp-surface-2: #EDE7FF;
+  --pp-surface-4: #E6DFFF;
+  --pp-border: #E4DEF5;
+  --pp-highlight: #C8F560;
+  --pp-highlight-soft: #E9F9C6;
+  --pp-on-highlight: #2D3A0A;
+  --pp-danger: #D13B3B;
+  --pp-danger-soft: #FFF0F0;
+  --pp-warning: #8A5A00;
+  --pp-warning-soft: #FFF4D6;
+  --pp-white: #FFFFFF;
+  --pp-art-01: #0E5E52;  /* violet #0E5E52 */
+  --pp-art-02: #0E8F7E;  /* violet #0E8F7E */
+  --pp-art-03: #2F45E8;  /* violet #2F45E8 */
+  --pp-art-04: #3A2BB8;  /* violet #3A2BB8 */
+  --pp-art-05: #3D4BFF;  /* violet #3D4BFF */
+  --pp-art-06: #5B47E0;  /* violet #5B47E0 */
+  --pp-art-07: #5C73FF;  /* violet #5C73FF */
+  --pp-art-08: #6B7BFF;  /* violet #6B7BFF */
+  --pp-art-09: #7A2E12;  /* violet #7A2E12 */
+  --pp-art-10: #7A3E1D;  /* violet #7A3E1D */
+  --pp-art-11: #8B2FC9;  /* violet #8B2FC9 */
+  --pp-art-12: #8B6CFF;  /* violet #8B6CFF */
+  --pp-art-13: #BDEBFF;  /* violet #BDEBFF */
+  --pp-art-14: #E0457B;  /* violet #E0457B */
+  --pp-art-15: #F59BB8;  /* violet #F59BB8 */
+  --pp-art-16: #FF5A36;  /* violet #FF5A36 */
+  --pp-art-17: #FF5A5F;  /* violet #FF5A5F */
+  --pp-art-18: #FF7AA8;  /* violet #FF7AA8 */
+  --pp-art-19: #FF8A65;  /* violet #FF8A65 */
+  --pp-art-20: #FFC93C;  /* violet #FFC93C */
+  --pp-art-21: #FFD6C9;  /* violet #FFD6C9 */
+  --pp-art-22: #FFD9E4;  /* violet #FFD9E4 */
+  --pp-art-23: #FFE066;  /* violet #FFE066 */
+}
+
+/* Ocean Breeze */
+[data-theme="ocean"] {
+  color-scheme: light;
+  --pp-accent: #0A7C8C;
+  --pp-accent-ink: #075A66;
+  --pp-accent-soft: #8FD3D3;
+  --pp-accent-deep: #0A7C8C;
+  --pp-on-accent: #FFFFFF;
+  --pp-on-accent-muted: #E3F7F7;
+  --pp-on-accent-glass: rgba(255,255,255,0.18);
+  --pp-ink: #0B2530;
+  --pp-ink-deep: #123A44;
+  --pp-text-2: #34484D;
+  --pp-text-3: #4F6469;
+  --pp-surface: #F2FAFA;
+  --pp-surface-2: #D9F2F2;
+  --pp-surface-4: #D6F0F0;
+  --pp-border: #D2E8E8;
+  --pp-highlight: #FFB86B;
+  --pp-highlight-soft: #FFE8CC;
+  --pp-on-highlight: #6B3500;
+  --pp-danger: #D13B3B;
+  --pp-danger-soft: #FFF0F0;
+  --pp-warning: #8A5A00;
+  --pp-warning-soft: #FFF4D6;
+  --pp-white: #FFFFFF;
+  --pp-art-01: #0E5E52;
+  --pp-art-02: #0E8F7E;
+  --pp-art-03: #155E8A;
+  --pp-art-04: #0F4C5C;
+  --pp-art-05: #1D6FA3;
+  --pp-art-06: #2E7A8A;
+  --pp-art-07: #3D8CC0;
+  --pp-art-08: #4C9ACB;
+  --pp-art-09: #7A2E12;
+  --pp-art-10: #7A3E1D;
+  --pp-art-11: #2A9D8F;
+  --pp-art-12: #2A9D8F;
+  --pp-art-13: #BDEBFF;
+  --pp-art-14: #E07A5F;
+  --pp-art-15: #7FD1C8;
+  --pp-art-16: #FF5A36;
+  --pp-art-17: #F25F4C;
+  --pp-art-18: #FFB86B;
+  --pp-art-19: #FF8A65;
+  --pp-art-20: #FFC93C;
+  --pp-art-21: #FFE3C2;
+  --pp-art-22: #CFF3F0;
+  --pp-art-23: #FFE066;
+}
+
+/* Sunset Coral */
+[data-theme="sunset"] {
+  color-scheme: light;
+  --pp-accent: #C2381F;
+  --pp-accent-ink: #8A2414;
+  --pp-accent-soft: #F2A58F;
+  --pp-accent-deep: #C2381F;
+  --pp-on-accent: #FFFFFF;
+  --pp-on-accent-muted: #FFE9E2;
+  --pp-on-accent-glass: rgba(255,255,255,0.18);
+  --pp-ink: #2B1220;
+  --pp-ink-deep: #3D1A33;
+  --pp-text-2: #4E3442;
+  --pp-text-3: #6E5560;
+  --pp-surface: #FFF6F0;
+  --pp-surface-2: #FFE3D9;
+  --pp-surface-4: #FFDCD2;
+  --pp-border: #F3DDD3;
+  --pp-highlight: #FFD23F;
+  --pp-highlight-soft: #FFF3C4;
+  --pp-on-highlight: #6B4E00;
+  --pp-danger: #D13B3B;
+  --pp-danger-soft: #FFF0F0;
+  --pp-warning: #8A5A00;
+  --pp-warning-soft: #FFF4D6;
+  --pp-white: #FFFFFF;
+  --pp-art-01: #0E5E52;
+  --pp-art-02: #0E8F7E;
+  --pp-art-03: #1F5AA8;
+  --pp-art-04: #5A1F4A;
+  --pp-art-05: #2D6BBF;
+  --pp-art-06: #8A3566;
+  --pp-art-07: #4A86D6;
+  --pp-art-08: #5A90D9;
+  --pp-art-09: #7A2E12;
+  --pp-art-10: #7A3E1D;
+  --pp-art-11: #8A2F5E;
+  --pp-art-12: #B8487A;
+  --pp-art-13: #BDEBFF;
+  --pp-art-14: #E8513A;
+  --pp-art-15: #F7A48B;
+  --pp-art-16: #FF5A36;
+  --pp-art-17: #FF5A5F;
+  --pp-art-18: #FF9E6B;
+  --pp-art-19: #FF8A65;
+  --pp-art-20: #FFC93C;
+  --pp-art-21: #FFD6C9;
+  --pp-art-22: #FFE1C7;
+  --pp-art-23: #FFE066;
+}
+
+/* Forest Mint */
+[data-theme="forest"] {
+  color-scheme: light;
+  --pp-accent: #1F7A4D;
+  --pp-accent-ink: #145233;
+  --pp-accent-soft: #9CD3B2;
+  --pp-accent-deep: #1F7A4D;
+  --pp-on-accent: #FFFFFF;
+  --pp-on-accent-muted: #E5F5EB;
+  --pp-on-accent-glass: rgba(255,255,255,0.18);
+  --pp-ink: #10231A;
+  --pp-ink-deep: #18392A;
+  --pp-text-2: #36493F;
+  --pp-text-3: #52665B;
+  --pp-surface: #F3FAF5;
+  --pp-surface-2: #DDF2E5;
+  --pp-surface-4: #D2EEDD;
+  --pp-border: #D3E8DA;
+  --pp-highlight: #FF9EC4;
+  --pp-highlight-soft: #FFE3EF;
+  --pp-on-highlight: #7A1F4A;
+  --pp-danger: #D13B3B;
+  --pp-danger-soft: #FFF0F0;
+  --pp-warning: #8A5A00;
+  --pp-warning-soft: #FFF4D6;
+  --pp-white: #FFFFFF;
+  --pp-art-01: #0E5E52;
+  --pp-art-02: #0E8F7E;
+  --pp-art-03: #1F6E9E;
+  --pp-art-04: #1D4B3A;
+  --pp-art-05: #2F7FB5;
+  --pp-art-06: #3C7A5E;
+  --pp-art-07: #4C97C8;
+  --pp-art-08: #5AA2D0;
+  --pp-art-09: #7A2E12;
+  --pp-art-10: #7A3E1D;
+  --pp-art-11: #2E8B57;
+  --pp-art-12: #2E8B57;
+  --pp-art-13: #BDEBFF;
+  --pp-art-14: #E86A92;
+  --pp-art-15: #9ED8B5;
+  --pp-art-16: #FF5A36;
+  --pp-art-17: #FF5A5F;
+  --pp-art-18: #FFB3C9;
+  --pp-art-19: #FF8A65;
+  --pp-art-20: #FFC93C;
+  --pp-art-21: #FFE6EE;
+  --pp-art-22: #E3F6E9;
+  --pp-art-23: #FFE066;
+}
+
+/* Pastel Lilac */
+[data-theme="lilac"] {
+  color-scheme: light;
+  --pp-accent: #C9B8FF;
+  --pp-accent-ink: #4B3B8F;
+  --pp-accent-soft: #CDBEF5;
+  --pp-accent-deep: #4B3B8F;
+  --pp-on-accent: #2E2A3D;
+  --pp-on-accent-muted: #4B4560;
+  --pp-on-accent-glass: rgba(255,255,255,0.6);
+  --pp-ink: #2E2A3D;
+  --pp-ink-deep: #4A3F6B;
+  --pp-text-2: #46405A;
+  --pp-text-3: #66607A;
+  --pp-surface: #FBF8FF;
+  --pp-surface-2: #EEE7FF;
+  --pp-surface-4: #FFFFFF;
+  --pp-border: #ECE6F7;
+  --pp-highlight: #FFD6A5;
+  --pp-highlight-soft: #FFEBD6;
+  --pp-on-highlight: #6B3E12;
+  --pp-danger: #D13B3B;
+  --pp-danger-soft: #FFF0F0;
+  --pp-warning: #8A5A00;
+  --pp-warning-soft: #FFF4D6;
+  --pp-white: #FFFFFF;
+  --pp-art-01: #5FAE98;
+  --pp-art-02: #7CCFB8;
+  --pp-art-03: #9DBDF5;
+  --pp-art-04: #8E82C9;
+  --pp-art-05: #A8C8FF;
+  --pp-art-06: #ABA0E0;
+  --pp-art-07: #C3D7FF;
+  --pp-art-08: #C9DBFF;
+  --pp-art-09: #B07A5E;
+  --pp-art-10: #A9785C;
+  --pp-art-11: #B39DEB;
+  --pp-art-12: #B9A6F5;
+  --pp-art-13: #D4F0FF;
+  --pp-art-14: #F49AB8;
+  --pp-art-15: #F7C1D3;
+  --pp-art-16: #FF9478;
+  --pp-art-17: #FF8C8F;
+  --pp-art-18: #FFC8DA;
+  --pp-art-19: #FFB199;
+  --pp-art-20: #FFD976;
+  --pp-art-21: #FFE1D6;
+  --pp-art-22: #FFE4EC;
+  --pp-art-23: #FFEB99;
+}
+
+/* Pastel Peach */
+[data-theme="peach"] {
+  color-scheme: light;
+  --pp-accent: #FFB4A2;
+  --pp-accent-ink: #8C4636;
+  --pp-accent-soft: #F5BFB1;
+  --pp-accent-deep: #8C4636;
+  --pp-on-accent: #3B2A2A;
+  --pp-on-accent-muted: #5C4040;
+  --pp-on-accent-glass: rgba(255,255,255,0.6);
+  --pp-ink: #3B2A2A;
+  --pp-ink-deep: #6B4A4A;
+  --pp-text-2: #574444;
+  --pp-text-3: #7A6262;
+  --pp-surface: #FFF8F5;
+  --pp-surface-2: #FFE8E1;
+  --pp-surface-4: #FFFFFF;
+  --pp-border: #F5E2DC;
+  --pp-highlight: #B8E0D2;
+  --pp-highlight-soft: #DDF2EA;
+  --pp-on-highlight: #1F5A47;
+  --pp-danger: #D13B3B;
+  --pp-danger-soft: #FFF0F0;
+  --pp-warning: #8A5A00;
+  --pp-warning-soft: #FFF4D6;
+  --pp-white: #FFFFFF;
+  --pp-art-01: #6FB39C;
+  --pp-art-02: #8FCFB9;
+  --pp-art-03: #93C5D9;
+  --pp-art-04: #C98F8F;
+  --pp-art-05: #A9D6E5;
+  --pp-art-06: #E0B0A8;
+  --pp-art-07: #BFE3EF;
+  --pp-art-08: #C8E7F1;
+  --pp-art-09: #B8846A;
+  --pp-art-10: #B98A72;
+  --pp-art-11: #D99A8B;
+  --pp-art-12: #E8A598;
+  --pp-art-13: #D6F1F7;
+  --pp-art-14: #F4A28C;
+  --pp-art-15: #FFC4B0;
+  --pp-art-16: #FF9E86;
+  --pp-art-17: #FF9A8B;
+  --pp-art-18: #FFD3B8;
+  --pp-art-19: #FFC2A8;
+  --pp-art-20: #FFDD8A;
+  --pp-art-21: #FFEDE4;
+  --pp-art-22: #FFE9DD;
+  --pp-art-23: #FFE9A0;
+}
+
+/* Pastel Mint */
+[data-theme="mint"] {
+  color-scheme: light;
+  --pp-accent: #A8E6CF;
+  --pp-accent-ink: #2F6B57;
+  --pp-accent-soft: #A9DBC7;
+  --pp-accent-deep: #2F6B57;
+  --pp-on-accent: #23332D;
+  --pp-on-accent-muted: #3F524B;
+  --pp-on-accent-glass: rgba(255,255,255,0.6);
+  --pp-ink: #23332D;
+  --pp-ink-deep: #3F5C52;
+  --pp-text-2: #3E504A;
+  --pp-text-3: #5E7069;
+  --pp-surface: #F5FCF9;
+  --pp-surface-2: #E0F5EC;
+  --pp-surface-4: #FFFFFF;
+  --pp-border: #DCEFE6;
+  --pp-highlight: #FFC6D9;
+  --pp-highlight-soft: #FFE3EC;
+  --pp-on-highlight: #7A2E4C;
+  --pp-danger: #D13B3B;
+  --pp-danger-soft: #FFF0F0;
+  --pp-warning: #8A5A00;
+  --pp-warning-soft: #FFF4D6;
+  --pp-white: #FFFFFF;
+  --pp-art-01: #4FA287;
+  --pp-art-02: #6FC2A5;
+  --pp-art-03: #8CC5DE;
+  --pp-art-04: #6FA595;
+  --pp-art-05: #9FD3E8;
+  --pp-art-06: #96C7B6;
+  --pp-art-07: #BBE2F0;
+  --pp-art-08: #C5E7F3;
+  --pp-art-09: #A98068;
+  --pp-art-10: #A88A72;
+  --pp-art-11: #86C9AE;
+  --pp-art-12: #7CC8A9;
+  --pp-art-13: #D3F1FA;
+  --pp-art-14: #F7A9C2;
+  --pp-art-15: #B8E6D3;
+  --pp-art-16: #FF9C8A;
+  --pp-art-17: #FF9AA2;
+  --pp-art-18: #FFD6E4;
+  --pp-art-19: #FFB8A8;
+  --pp-art-20: #FFE08A;
+  --pp-art-21: #FFEDE6;
+  --pp-art-22: #E6F7F0;
+  --pp-art-23: #FFEFA6;
+}

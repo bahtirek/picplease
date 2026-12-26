@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en" data-theme="mint">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PicPlease · All sent</title>
+<!-- Change data-theme on <html> to any theme in themes.css -->
+<link rel="stylesheet" href="../themes.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&amp;family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:var(--pp-surface-4)}a:hover{color:var(--pp-white)}
+@keyframes ppPop{from{transform:scale(0.4);opacity:0}70%{transform:scale(1.12);opacity:1}to{transform:scale(1);opacity:1}}
+.pp-pop{animation:ppPop .6s cubic-bezier(.2,.9,.3,1.3) both}
+@keyframes ppDrift{0%,100%{transform:translateY(0)}50%{transform:translateY(10px)}}
+.pp-drift{animation:ppDrift 3s ease-in-out infinite}
+@keyframes ppFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+.pp-float{animation:ppFloat 5s ease-in-out infinite}
+@keyframes ppTwinkle{0%,100%{opacity:.75}50%{opacity:.25}}
+.pp-twinkle{animation:ppTwinkle 3s ease-in-out infinite}
+@media (prefers-reduced-motion: reduce){*{animation:none !important}}
+</style>
+</head>
+<body>
+<div style="position: relative; width: 390px; height: 844px; overflow: hidden; background: var(--pp-accent); font-family: Inter, system-ui, sans-serif; color: var(--pp-on-accent)">
+  <svg width="390" height="844" viewBox="0 0 390 844" aria-hidden="true" style="position: absolute; left: 0; top: 0">
+    <rect width="390" height="844" style="fill: var(--pp-accent)"/>
+    <g class="pp-twinkle" opacity="0.7" style="fill: var(--pp-white)"><circle cx="40" cy="120" r="1.6"/><circle cx="350" cy="200" r="1.4"/><circle cx="70" cy="320" r="1.2"/><circle cx="330" cy="330" r="1.6"/></g>
+    <path d="M30 150 Q160 70 300 92" fill="none" stroke-width="2" stroke-dasharray="5 7" stroke-linecap="round" opacity="0.7" style="stroke: var(--pp-white)"/>
+    <path class="pp-float" d="M300 92 l20 -6 l-4 6 l4 6 z M306 86 l-6 -10 l6 2 l8 6 z" style="fill: var(--pp-white)"/>
+    <g class="pp-drift"><rect x="110" y="150" width="8" height="4" rx="1" transform="rotate(30 114 152)" style="fill: var(--pp-highlight)"/><rect x="270" y="170" width="8" height="4" rx="1" transform="rotate(-20 274 172)" style="fill: var(--pp-art-18)"/><rect x="96" y="240" width="8" height="4" rx="1" transform="rotate(60 100 242)" style="fill: var(--pp-art-23)"/><rect x="292" y="250" width="8" height="4" rx="1" transform="rotate(-50 296 252)" style="fill: var(--pp-highlight)"/></g>
+    <path d="M0 470 Q195 400 390 470 V844 H0 Z" style="fill: var(--pp-art-18)"/>
+    <circle cx="195" cy="506" r="78" style="fill: var(--pp-art-23)"/>
+    <path d="M0 524 Q100 476 200 522 T390 512 V844 H0 Z" style="fill: var(--pp-art-14)"/>
+    <path d="M0 586 Q120 536 232 590 T390 574 V844 H0 Z" style="fill: var(--pp-art-11)"/>
+    <path d="M0 648 Q140 596 262 654 T390 642 V844 H0 Z" style="fill: var(--pp-ink-deep)"/>
+  </svg>
+
+  <div style="position: relative; height: 100%; box-sizing: border-box; padding: 20px 24px 24px; display: flex; flex-direction: column">
+    <header style="display: flex; align-items: center; gap: 8px; height: 44px">
+      <div style="width: 28px; height: 28px; border-radius: 9px; background: var(--pp-white); display: flex; align-items: center; justify-content: center">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="stroke: var(--pp-ink)"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+      </div>
+      <span style="font-family: 'Bricolage Grotesque', Inter, sans-serif; font-weight: 800; font-size: 18px; letter-spacing: -0.4px">PicPlease</span>
+    </header>
+
+    <div style="margin-top: 112px; display: flex; flex-direction: column; align-items: center; text-align: center">
+      <div class="pp-pop" style="width: 88px; height: 88px; border-radius: 999px; background: var(--pp-highlight); display: flex; align-items: center; justify-content: center">
+        <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="stroke: var(--pp-ink)"><path d="M5 12l5 5 9-10"/></svg>
+      </div>
+      <h1 style="margin: 20px 0 0; font-family: 'Bricolage Grotesque', Inter, sans-serif; font-weight: 800; font-size: 40px; line-height: 1.05; letter-spacing: -1.2px">All sent!</h1>
+      <p style="margin: 8px 0 0; font-size: 17px; color: var(--pp-on-accent-muted)">Thanks for helping</p>
+    </div>
+
+    <div style="flex-grow: 1"></div>
+
+    <section style="padding: 22px; border-radius: 28px; background: var(--pp-white); color: var(--pp-ink); display: flex; flex-direction: column; gap: 6px">
+      <h2 style="margin: 0; font-family: 'Bricolage Grotesque', Inter, sans-serif; font-weight: 800; font-size: 26px; line-height: 1.1; letter-spacing: -0.6px">Traveling soon?</h2>
+      <p style="margin: 0; font-size: 16px; line-height: 1.4; color: var(--pp-text-2)">Get your photos taken the same way.</p>
+      <a href="#" style="margin-top: 14px; height: 56px; border-radius: 18px; background: var(--pp-accent); color: var(--pp-on-accent); font-family: 'Bricolage Grotesque', Inter, sans-serif; font-size: 19px; font-weight: 800; text-decoration: none; display: flex; align-items: center; justify-content: center; gap: 8px">
+        Try PicPlease
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="stroke: var(--pp-on-accent)"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      </a>
+    </section>
+
+    <a href="#" style="margin-top: 14px; align-self: center; font-size: 13px; text-decoration: none; padding: 6px 10px">Privacy</a>
+  </div>
+</div>
+</body>
+</html>
