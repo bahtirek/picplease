@@ -75,13 +75,13 @@ say "Lint, test and build $commit"
 npm run --silent lint
 npm test --silent
 npm run --silent build
-printf '{"commit":"%s","builtAt":"%s"}\n' "$commit" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > dist/version.json
-grep -q 'https://api.picplease.app' dist/assets/*.js || fail "build does not point at https://api.picplease.app"
+printf '{"commit":"%s","builtAt":"%s"}\n' "$commit" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > dist/browser/version.json
+grep -q 'https://api.picplease.app' dist/browser/*.js || fail "build does not point at https://api.picplease.app"
 
 # 2. Upload the release (static files only).
 say "Upload release $release to $DEPLOY_HOST"
 remote mkdir -p "$WEB_DIR/releases/$release"
-rsync -az --delete --chmod=D755,F644 dist/ "$DEPLOY_HOST:$WEB_DIR/releases/$release/"
+rsync -az --delete --chmod=D755,F644 dist/browser/ "$DEPLOY_HOST:$WEB_DIR/releases/$release/"
 
 # 3. Switch current atomically, then prune old releases (never the live one).
 say "Switch to $release"
