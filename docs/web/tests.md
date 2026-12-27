@@ -15,7 +15,7 @@ Vitest with happy-dom through `ng test` (files `*.test.ts` next to the code unde
 8. compressor output is JPEG, longest edge at most 4032, under 5 MB, with a thumbnail.
 9. uploader never exceeds `maxInFlight`, waits offline, retries confirm without duplicating a photo, marks failed after about a minute, Retry asks a new URL.
 10. lifecycle: finish with `{ token, graceSeconds: 30 }` on hide (not while the camera app is open), resume within the grace, finish after 2 minutes idle.
-11. The helper socket authenticates with the first message (never in the URL), passes `session.finished` and `session.ended` to the flow, and reconnects after other closes with growing waits reset by a snapshot. (Close 4401 and 4410 leading to ended has no helper test yet; the traveler's socket and store test it.)
+11. The helper socket authenticates with the first message (never in the URL), moves to ended on close 4401 and 4410 without reconnecting, passes `session.finished`, `session.ended` and gone snapshots to the flow (which shows ended), and reconnects after other closes with growing waits reset by a snapshot.
 12. The helper token is stored in sessionStorage only.
 13. Screens: each state and sheet shows its design texts; the store links come from the environment.
 
