@@ -22,7 +22,10 @@ export type IconName =
   | 'qrCancel'
   | 'phoneCheck'
   | 'close'
-  | 'clock';
+  | 'clock'
+  | 'download'
+  | 'image'
+  | 'pause';
 
 @Component({
   selector: 'pic-icon',
@@ -130,6 +133,18 @@ export type IconName =
         @case ('clock') {
           <svg:circle cx="12" cy="12" r="9" />
           <svg:path d="M12 7v5l3 2" />
+        }
+        @case ('download') {
+          <svg:path d="M12 4v11M7 10l5 5 5-5M5 20h14" />
+        }
+        @case ('image') {
+          <svg:rect x="3" y="4" width="18" height="16" rx="3" />
+          <svg:path d="M5 17l4.5-5 3.5 3.5 2.5-2.5L20 17" />
+          <svg:circle cx="16" cy="9" r="1.5" />
+        }
+        @case ('pause') {
+          <svg:circle cx="12" cy="12" r="9" />
+          <svg:path d="M10 9v6M14 9v6" />
         }
       }
     </svg>

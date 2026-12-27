@@ -93,6 +93,8 @@ export class PhotoReceiver implements Receiver {
   private closed = false;
   private saving = false;
   private lastSave: SaveResult | null = null;
+  /** From close on: the ledger is cleared with the session, so the count is kept here. */
+  private savedAtClose: number | null = null;
   private readonly schedule: (run: () => void, ms: number) => Cancel;
 
   constructor(private readonly deps: PhotoReceiverDeps) {
@@ -123,6 +125,7 @@ export class PhotoReceiver implements Receiver {
   close(): void {
     if (this.closed) return;
     this.closed = true;
+    this.savedAtClose = this.deps.ledger.savedCount();
     this.queue.length = 0;
     this.acks.clear();
     for (const stop of [...this.timers]) stop();
@@ -130,7 +133,7 @@ export class PhotoReceiver implements Receiver {
   }
 
   savedCount(): number {
-    return this.deps.ledger.savedCount();
+    return this.savedAtClose ?? this.deps.ledger.savedCount();
   }
 
   // For the screens
@@ -160,7 +163,11 @@ export class PhotoReceiver implements Receiver {
     if (result === 'saved') {
       for (const entry of chosen) {
         entry.status = 'saved';
-        if (this.closed) continue;
+        if (this.closed) {
+          // Saved on the summary: the session is over, so nothing to acknowledge.
+          this.savedAtClose = (this.savedAtClose ?? 0) + 1;
+          continue;
+        }
         this.deps.ledger.markSaved(entry.photoId);
         this.acks.add(entry.photoId);
       }
@@ -364,7 +371,7 @@ export class PhotoReceiver implements Receiver {
         photos: [...this.entries.values()].map((e) =>
           Object.freeze({ photoId: e.photoId, status: e.status, url: e.url }),
         ),
-        savedCount: this.deps.ledger.savedCount(),
+        savedCount: this.savedCount(),
         saving: this.saving,
         lastSave: this.lastSave,
       }),

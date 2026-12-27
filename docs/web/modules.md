@@ -30,7 +30,7 @@ All under `web/src/`. One file, one job. The helper flow is described here; the 
 | realtime.ts | Maps the helper's WebSocket messages onto flow |
 | wiring.ts | Store watchers: one socket per session token; thumbnail URLs follow the photos |
 | thumbs.ts | Object URLs for the thumbnails, revoked when a photo leaves |
-| device.ts | iPhone or iPad (the Use Photo hint) |
+| ../core/device.ts | iPhone or iPad (the Use Photo hint; moved to core/ in A5b, the traveler's Save Images hint uses it too) |
 | screens/ | Standalone OnPush components: `helperApp` (picks the screen), `openingScreen`, `introScreen`, `shootingScreen` (also wrappingUp), `photoTile`, `thanksScreen`, `problemScreen` (code problems and Session ended), `sheetDialog` (native `<dialog>`), and the shared `brand`, `promo`, `icon`, `scenes` (the design's illustrations); `context.ts` is the injection token with the state signal and the actions |
 
 Dependencies point downward: components read the state and call the actions in `screens/context.ts`; modules never import components.

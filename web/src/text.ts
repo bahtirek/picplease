@@ -178,4 +178,66 @@ export const travelerText = {
     taking: 'Still taking photos…',
     hint: 'Photos appear here as soon as they’re taken.',
   },
+
+  receiving: {
+    stop: 'Stop session',
+    done: 'Done',
+    title: (n: number) => (n === 1 ? '1 photo received' : `${String(n)} photos received`),
+    taking: 'Still taking photos…',
+    reconnecting: 'Reconnecting… new photos will catch up',
+    /** Drafted (owner to approve): after Stop, until the session closes. */
+    stopped: 'Session stopped',
+    notSavedChip: (saved: number, unsaved: number) =>
+      `${String(saved)} saved · ${String(unsaved)} not saved yet`,
+    notSavedStrong: 'Not saved yet.',
+    notSavedBody: ' The save was cancelled or didn’t finish.',
+    /** iPhone and iPad share sheet. */
+    hintSaveImagesBefore: 'In the next menu, tap ',
+    hintSaveImages: 'Save Images',
+    /** Drafted (owner to approve): another share sheet (Android), and the download fallback. */
+    hintShare: 'In the next menu, choose where to save them.',
+    hintDownload: 'The photos download to your phone.',
+    saveAll: 'Save all to Photos',
+    saveCount: (n: number) => (n === 1 ? 'Save 1 photo' : `Save ${String(n)} photos`),
+    arriving: 'Arriving',
+    tile: {
+      arriving: 'Photo arriving',
+      ready: (n: number) => `Photo ${String(n)}`,
+      notSaved: (n: number) => `Photo ${String(n)}, not saved yet`,
+      saved: (n: number) => `Photo ${String(n)}, saved`,
+      /** Drafted (owner to approve): Save on one photo (screen readers; the tile is the button). */
+      save: (n: number) => `Save photo ${String(n)}`,
+    },
+  },
+
+  stopSheet: {
+    arrivingTitle: 'Photos are still arriving',
+    arrivingBody: (n: number | null) =>
+      n === null
+        ? 'Photos may still be on their way. If you stop now, they won’t reach you.'
+        : n === 1
+          ? '1 photo is on its way. If you stop now, it won’t reach you.'
+          : `${String(n)} photos are on their way. If you stop now, they won’t reach you.`,
+    arrivingLeft: (n: number) => (n === 1 ? '1 photo arriving' : `${String(n)} photos arriving`),
+    arrivingCount: (received: number, total: number) => `${String(received)} of ${String(total)}`,
+    progressLabel: 'Photos sent',
+    takingTitle: 'Stop the session?',
+    takingBody: (received: number) =>
+      received === 0
+        ? 'Your helper may still be taking photos. You haven’t received any yet.'
+        : received === 1
+          ? 'Your helper may still be taking photos. The photo you’ve received will stay here.'
+          : `Your helper may still be taking photos. The ${String(received)} photos you’ve received will stay here.`,
+    keep: 'Keep waiting',
+    stop: 'Stop session',
+  },
+
+  summary: {
+    title: (n: number) =>
+      n === 0 ? 'No photos received' : n === 1 ? '1 photo saved' : `${String(n)} photos saved`,
+    allSaved: 'All saved to your gallery',
+    closed: 'The session is closed. Nothing is left on the helper’s phone.',
+    done: 'Done',
+    askForMore: 'Ask for more',
+  },
 } as const;

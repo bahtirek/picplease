@@ -1,4 +1,4 @@
-/** The camera app's "Use Photo" step exists only on iPhone and iPad (iPadOS reports a Mac). */
+/** iPhone or iPad (iPadOS reports a Mac): the helper's Use Photo hint, the traveler's Save Images hint. */
 export interface NavigatorLike {
   readonly userAgent: string;
   readonly platform?: string;

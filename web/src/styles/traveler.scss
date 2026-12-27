@@ -267,3 +267,102 @@
   background: var(--pp-surface);
   border: 2px dashed var(--pp-border);
 }
+
+// Receiving and the summary (traveler-03-photos-received, traveler-state-*): over the night scene.
+.pp-receive-bar {
+  position: absolute;
+  top: calc(20px + env(safe-area-inset-top));
+  left: var(--pp-gutter);
+  right: var(--pp-gutter);
+  height: var(--pp-icon-button);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.pp-icon-btn--white {
+  background: var(--pp-white);
+  color: var(--pp-ink);
+}
+
+.pp-pill-btn {
+  height: var(--pp-icon-button);
+  padding: 0 18px;
+  border: none;
+  border-radius: var(--pp-radius-pill);
+  background: var(--pp-white);
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--pp-ink);
+}
+
+.pp-receive-bar button:disabled {
+  opacity: 0.6;
+}
+
+.pp-sheet--receive {
+  padding-bottom: calc(28px + env(safe-area-inset-bottom));
+  .pp-hint {
+    margin-bottom: 12px;
+  }
+}
+
+.pp-btn--accent {
+  flex-shrink: 0;
+  background: var(--pp-accent);
+  color: var(--pp-on-accent);
+}
+.pp-btn--after {
+  margin-top: 10px;
+}
+
+.pp-btn-text {
+  flex-shrink: 0;
+  margin-top: 8px;
+  height: 48px;
+  border: none;
+  background: transparent;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--pp-accent-ink);
+}
+
+.pp-tile-arriving {
+  aspect-ratio: 1;
+  border-radius: var(--pp-radius-tile);
+  background: var(--pp-surface-2);
+  border: 2px dashed var(--pp-accent-soft);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: var(--pp-accent-ink);
+  font-size: 12px;
+  font-weight: 600;
+  .pp-icon {
+    color: var(--pp-accent-deep);
+  }
+}
+
+.pp-tile--button {
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+}
+
+.pp-tile__badge--saved,
+.pp-tile__badge--unsaved {
+  width: 26px;
+  height: 26px;
+}
+.pp-tile__badge--saved {
+  background: var(--pp-highlight);
+  color: var(--pp-on-highlight);
+}
+.pp-tile__badge--unsaved {
+  background: var(--pp-warning-soft);
+  color: var(--pp-warning);
+  box-shadow: 0 0 0 2px var(--pp-white);
+}

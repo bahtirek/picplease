@@ -2,8 +2,9 @@ import { provideZonelessChangeDetection, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { travelerText } from '../../text';
+import type { ReceivedPhoto, ReceiverState, StopCheck } from '../receiver';
 import { INITIAL_TRAVELER_STATE, type TravelerState } from '../requesterStore';
-import { TRAVELER, type TravelerContext } from './context';
+import { type SaveMode, TRAVELER, type TravelerContext } from './context';
 import { TravelerApp } from './travelerApp';
 
 const NOW = Date.parse('2026-12-26T10:00:00.000Z');
@@ -14,16 +15,37 @@ interface StoreUrls {
   play: string | null;
 }
 
+const NO_PHOTOS: ReceiverState = { photos: [], savedCount: 0, saving: false, lastSave: null };
+
+function photo(photoId: string, status: ReceivedPhoto['status']): ReceivedPhoto {
+  return { photoId, status, url: status === 'arriving' ? null : `blob:${photoId}` };
+}
+
 async function setup(
   initial: Partial<TravelerState>,
   stores: StoreUrls = { app: null, play: 'https://play' },
+  options: { photos?: Partial<ReceiverState>; saveMode?: SaveMode } = {},
 ) {
   const state = signal<Readonly<TravelerState>>({ ...INITIAL_TRAVELER_STATE, ...initial });
-  const actions = { ask: vi.fn(), cancelAsking: vi.fn(), leaveExpired: vi.fn() };
+  const photos = signal<Readonly<ReceiverState> | null>({ ...NO_PHOTOS, ...options.photos });
+  const actions = {
+    ask: vi.fn(),
+    cancelAsking: vi.fn(),
+    leaveExpired: vi.fn(),
+    save: vi.fn(),
+    checkStop: vi.fn<() => Promise<StopCheck>>(() =>
+      Promise.resolve({ kind: 'taking', uploading: 0 }),
+    ),
+    stop: vi.fn(),
+    done: vi.fn(),
+    askForMore: vi.fn(),
+  };
   const wakeLock = { acquire: vi.fn(), release: vi.fn() };
   let now = NOW;
   const context: TravelerContext = {
     state,
+    photos,
+    saveMode: options.saveMode ?? 'saveImages',
     actions,
     wakeLock,
     appStoreUrl: stores.app,
@@ -44,6 +66,11 @@ async function setup(
       state.set({ ...state(), ...patch });
       await fixture.whenStable();
     },
+    setPhotos: async (patch: Partial<ReceiverState>) => {
+      photos.set({ ...(photos() ?? NO_PHOTOS), ...patch });
+      await fixture.whenStable();
+    },
+    settle: () => fixture.whenStable(),
     advance: async (ms: number) => {
       now += ms;
       vi.advanceTimersByTime(ms);
@@ -175,5 +202,159 @@ describe('TravelerApp', () => {
     button(el, travelerText.qr.cancel).click();
     expect(actions.leaveExpired).toHaveBeenCalled();
     expect(actions.cancelAsking).not.toHaveBeenCalled();
+  });
+});
+
+describe('TravelerApp: receiving', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'setTimeout', 'clearTimeout'] });
+  });
+  afterEach(() => {
+    TestBed.resetTestingModule();
+    vi.useRealTimers();
+  });
+
+  const shown = {
+    photos: [photo('p1', 'saved'), photo('p2', 'ready'), photo('p3', 'arriving')],
+    savedCount: 1,
+  };
+
+  it('Connected until a photo shows: waiting tiles, Save off, no Ask for more', async () => {
+    const { el } = await setup({ screen: 'claimed' });
+    expect(text(el)).toContain(travelerText.connected.title);
+    expect(text(el)).toContain(travelerText.receiving.taking);
+    expect(el.querySelectorAll('.pp-tile-waiting')).toHaveLength(3);
+    expect(button(el, travelerText.receiving.saveAll).disabled).toBe(true);
+    expect(() => button(el, travelerText.summary.askForMore)).toThrow();
+  });
+
+  it('the grid has saved, not saved and Arriving tiles; Save all and Save on one photo', async () => {
+    const { el, actions } = await setup({ screen: 'receiving' }, undefined, { photos: shown });
+    expect(text(el.querySelector('h1') as Element)).toBe(travelerText.receiving.title(2));
+    const alts = [...el.querySelectorAll('img')].map((i) => i.getAttribute('alt'));
+    expect(alts).toEqual([
+      travelerText.receiving.tile.saved(1),
+      travelerText.receiving.tile.ready(2),
+    ]);
+    expect(el.querySelector('[role="img"]')?.getAttribute('aria-label')).toBe(
+      travelerText.receiving.tile.arriving,
+    );
+    expect(text(el)).toContain(travelerText.receiving.hintSaveImages);
+    button(el, travelerText.receiving.saveAll).click();
+    expect(actions.save).toHaveBeenLastCalledWith(undefined);
+    button(el, travelerText.receiving.tile.save(2)).click();
+    expect(actions.save).toHaveBeenLastCalledWith(['p2']);
+  });
+
+  it('the hint follows how Save works: another share sheet, or downloads', async () => {
+    const share = await setup({ screen: 'receiving' }, undefined, {
+      photos: shown,
+      saveMode: 'share',
+    });
+    expect(text(share.el)).toContain(travelerText.receiving.hintShare);
+    TestBed.resetTestingModule();
+    const download = await setup({ screen: 'receiving' }, undefined, {
+      photos: shown,
+      saveMode: 'download',
+    });
+    expect(text(download.el)).toContain(travelerText.receiving.hintDownload);
+  });
+
+  it('a cancelled Save shows Not saved yet with Save N photos', async () => {
+    const { el } = await setup({ screen: 'receiving' }, undefined, {
+      photos: { ...shown, lastSave: 'cancelled' },
+    });
+    expect(text(el)).toContain(travelerText.receiving.notSavedChip(1, 1));
+    expect(text(el)).toContain(travelerText.receiving.notSavedStrong);
+    expect(button(el, travelerText.receiving.saveCount(1)).disabled).toBe(false);
+    expect(el.querySelector('.pp-tile__badge--unsaved')).not.toBeNull();
+  });
+
+  it('a dropped socket shows the Reconnecting chip', async () => {
+    const { el } = await setup({ screen: 'receiving', reconnecting: true }, undefined, {
+      photos: shown,
+    });
+    expect(text(el)).toContain(travelerText.receiving.reconnecting);
+    expect(text(el)).not.toContain(travelerText.receiving.taking);
+  });
+
+  it('✕ and Done: "Stop the session?" while the helper takes photos (test 5)', async () => {
+    const { el, actions, settle } = await setup({ screen: 'receiving' }, undefined, {
+      photos: shown,
+    });
+    const dialog = el.querySelector('dialog');
+    button(el, travelerText.receiving.stop).click();
+    await settle();
+    expect(dialog?.open).toBe(true);
+    expect(text(el)).toContain(travelerText.stopSheet.takingBody(2));
+    button(el, travelerText.stopSheet.keep).click();
+    await settle();
+    expect(dialog?.open).toBe(false);
+    expect(actions.stop).not.toHaveBeenCalled();
+    button(el, travelerText.receiving.done).click();
+    await settle();
+    expect(dialog?.open).toBe(true);
+    [...el.querySelectorAll('dialog button')]
+      .find((b) => b.textContent.trim() === travelerText.stopSheet.stop)
+      ?.dispatchEvent(new MouseEvent('click'));
+    await settle();
+    expect(actions.stop).toHaveBeenCalledTimes(1);
+    expect(dialog?.open).toBe(false);
+  });
+
+  it('"Photos are still arriving" shows the progress and closes when the last is in', async () => {
+    const { el, actions, settle } = await setup({ screen: 'receiving' }, undefined, {
+      photos: shown,
+    });
+    actions.checkStop.mockResolvedValueOnce({ kind: 'arriving', uploading: 1 });
+    button(el, travelerText.receiving.done).click();
+    await settle();
+    const dialog = el.querySelector('dialog');
+    expect(dialog?.open).toBe(true);
+    expect(text(el)).toContain(travelerText.stopSheet.arrivingBody(1));
+    expect(text(el)).toContain(travelerText.stopSheet.arrivingCount(2, 3));
+    actions.checkStop.mockResolvedValueOnce({ kind: 'taking', uploading: 0 });
+    await vi.advanceTimersByTimeAsync(3000);
+    await settle();
+    expect(dialog?.open).toBe(false);
+    expect(actions.stop).not.toHaveBeenCalled();
+  });
+
+  it('no answer counts as arriving, with no count', async () => {
+    const { el, actions, settle } = await setup({ screen: 'claimed' });
+    actions.checkStop.mockResolvedValueOnce({ kind: 'arriving', uploading: null });
+    button(el, travelerText.receiving.stop).click();
+    await settle();
+    expect(text(el)).toContain(travelerText.stopSheet.arrivingBody(null));
+    expect(el.querySelector('progress')).toBeNull();
+  });
+
+  it('no sheet once the helper finished: Done stops at once; ✕ and Done hide after Stop', async () => {
+    const { el, actions, settle, render } = await setup({ screen: 'receiving' }, undefined, {
+      photos: shown,
+    });
+    actions.checkStop.mockResolvedValueOnce({ kind: 'none', uploading: 0 });
+    button(el, travelerText.receiving.done).click();
+    await settle();
+    expect(el.querySelector('dialog')?.open).toBe(false);
+    expect(actions.stop).toHaveBeenCalledTimes(1);
+    await render({ screen: 'stopped' });
+    expect(() => button(el, travelerText.receiving.done)).toThrow();
+    expect(() => button(el, travelerText.receiving.stop)).toThrow();
+    expect(text(el)).toContain(travelerText.receiving.stopped);
+  });
+
+  it('the summary: N photos saved, Done and Ask for more', async () => {
+    const { el, actions } = await setup({ screen: 'summary', received: 2 }, undefined, {
+      photos: { photos: [photo('p1', 'saved'), photo('p2', 'saved')], savedCount: 2 },
+    });
+    expect(text(el.querySelector('h1') as Element)).toBe(travelerText.summary.title(2));
+    expect(text(el)).toContain(travelerText.summary.allSaved);
+    expect(text(el)).toContain(travelerText.summary.closed);
+    expect(() => button(el, travelerText.receiving.saveAll)).toThrow();
+    button(el, travelerText.summary.done).click();
+    expect(actions.done).toHaveBeenCalled();
+    button(el, travelerText.summary.askForMore).click();
+    expect(actions.askForMore).toHaveBeenCalled();
   });
 });

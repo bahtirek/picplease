@@ -2,11 +2,12 @@
  * Traveler flow entry at /ask (lazy chunk): builds the requester store, wires it to the API, the
  * socket, the wake lock and the page's visibility, restores a stored session and starts the
  * screens. The photo work (download, Save, ack) is the PhotoReceiver, one per session; the screens
- * get the current one in slice A5b.
+ * see the current one's state, and the browser asks "Leave page?" while a photo is not saved.
  */
-import { provideZonelessChangeDetection, signal } from '@angular/core';
+import { computed, provideZonelessChangeDetection, signal } from '@angular/core';
 import { bootstrapApplication } from '@angular/platform-browser';
 import { ApiClient } from '../core/api';
+import { isAppleMobile } from '../core/device';
 import { ScreenWakeLock, type WakeLockDeps } from '../core/wakeLock';
 import { environment } from '../environments/environment';
 import { PhotoLedger } from './photoLedger';
@@ -15,7 +16,7 @@ import { PhotoSaver } from './photoSaver';
 import { createRequesterRealtime } from './realtime';
 import { PhotoReceiver } from './receiver';
 import { RequesterStore } from './requesterStore';
-import { TRAVELER, type TravelerContext } from './screens/context';
+import { type SaveMode, TRAVELER, type TravelerContext } from './screens/context';
 import { TravelerApp } from './screens/travelerApp';
 import { RequesterTokenStore } from './tokenStore';
 
@@ -64,8 +65,30 @@ export async function startTraveler(): Promise<void> {
     if (document.visibilityState === 'visible') store.enterForeground();
   });
 
+  window.addEventListener('beforeunload', (event) => {
+    if (
+      receiver()
+        ?.state()
+        .photos.some((p) => p.status === 'ready')
+    )
+      event.preventDefault();
+  });
+  const saveMode: SaveMode = saver.sharesFiles()
+    ? isAppleMobile(navigator)
+      ? 'saveImages'
+      : 'share'
+    : 'download';
+  /** Done on the summary: free the photos' memory, then Home. */
+  const done = () => {
+    receiver()?.dispose();
+    receiver.set(null);
+    store.done();
+  };
+
   const context: TravelerContext = {
     state: store.state,
+    photos: computed(() => receiver()?.state() ?? null),
+    saveMode,
     wakeLock,
     appStoreUrl: environment.appStoreUrl,
     playStoreUrl: environment.playStoreUrl,
@@ -75,6 +98,14 @@ export async function startTraveler(): Promise<void> {
       cancelAsking: () => void store.cancelAsking(),
       leaveExpired: () => {
         store.leaveExpired();
+      },
+      save: (photoIds) => void receiver()?.save(photoIds),
+      checkStop: async () => (await receiver()?.stopCheck()) ?? { kind: 'none', uploading: 0 },
+      stop: () => void store.stopReceiving(),
+      done,
+      askForMore: () => {
+        done();
+        void store.startAsking();
       },
     },
   };

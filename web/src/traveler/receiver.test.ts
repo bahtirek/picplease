@@ -336,4 +336,21 @@ describe('PhotoReceiver: close and dispose', () => {
     expect(t.revokeObjectUrl).toHaveBeenCalledTimes(1);
     expect(t.statuses()).toEqual([]);
   });
+
+  it('keeps the saved count after close; a Save on the summary counts but acks nothing', async () => {
+    const t = setup();
+    t.receiver.photoReady('p1');
+    t.receiver.photoReady('p2');
+    await flush();
+    await t.receiver.save(['p1']);
+    await flush();
+    t.receiver.close();
+    t.ledger.clear();
+    expect(t.receiver.savedCount()).toBe(1);
+    const acks = t.api.ack.mock.calls.length;
+    await t.receiver.save();
+    await flush();
+    expect(t.receiver.state().savedCount).toBe(2);
+    expect(t.api.ack).toHaveBeenCalledTimes(acks);
+  });
 });

@@ -7,7 +7,7 @@ import { bootstrapApplication } from '@angular/platform-browser';
 import { ApiClient } from '../core/api';
 import { environment } from '../environments/environment';
 import { createCameraInput } from './cameraInput';
-import { isAppleMobile } from './device';
+import { isAppleMobile } from '../core/device';
 import { HelperFlow } from './flow';
 import { Lifecycle } from './lifecycle';
 import type { ParsedLink } from './linkParser';

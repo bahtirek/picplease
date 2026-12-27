@@ -1,14 +1,14 @@
 /** The traveler's root component: one screen from the state. */
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
-import { ConnectedScreen } from './connectedScreen';
 import { TRAVELER } from './context';
 import { HomeScreen } from './homeScreen';
 import { QrScreen } from './qrScreen';
+import { ReceivingScreen } from './receivingScreen';
 
 @Component({
   selector: 'pic-app',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ConnectedScreen, HomeScreen, QrScreen],
+  imports: [HomeScreen, QrScreen, ReceivingScreen],
   host: { 'data-flow': 'traveler' },
   template: `
     @switch (view()) {
@@ -19,14 +19,14 @@ import { QrScreen } from './qrScreen';
         <pic-qr-screen />
       }
       @default {
-        <pic-connected-screen />
+        <pic-receiving-screen />
       }
     }
   `,
 })
 export class TravelerApp {
   private readonly ctx = inject(TRAVELER);
-  /** Until slice A5, every screen after the claim shows Connected. */
+  /** After the claim, one screen: Connected, receiving, stopped and the summary. */
   protected readonly view = computed(() => {
     switch (this.ctx.state().screen) {
       case 'opening':
@@ -38,7 +38,7 @@ export class TravelerApp {
       case 'nobodyScanned':
         return 'qr';
       default:
-        return 'connected';
+        return 'receiving';
     }
   });
 }
