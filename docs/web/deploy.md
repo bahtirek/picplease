@@ -28,7 +28,7 @@ The first `npm run deploy` then installs the first release.
 npm run deploy
 ```
 
-Needs Node 24, SSH access as `deploy`, a clean committed tree, and no `.env.local` or `.env.production.local` (they would override the production values in `.env.production`). Steps: lint, test, build (with the size and dist checks), write `dist/browser/version.json` with the commit, check the bundles point at `https://api.picplease.app`, rsync the release, switch `current`, prune, then poll `https://picplease.app/version.json` until it shows the commit. `DEPLOY_HOST` (default `deploy@api.picplease.app`) and `VERSION_URL` can be overridden.
+Needs Node 24, SSH access as `deploy`, a clean committed tree, and no `.env.local` or `.env.production.local` (they would override the production values in `.env.production`). Steps: lint, test, build (with the size and dist checks), write `dist/browser/version.json` with the commit, check the bundles point at `https://api.picplease.app`, rsync the release, switch `current`, prune, then poll `https://picplease.app/version.json` until it shows the commit. `DEPLOY_HOST` (`npm run deploy` defaults it to `picplease`, an SSH alias in the owner's `~/.ssh/config` for `deploy` on the VPS with the deploy key; `deploy.sh` run on its own falls back to `deploy@api.picplease.app`) and `VERSION_URL` can be overridden.
 
 Rollback: `npm run deploy -- rollback` (the release before the current one) or `npm run deploy -- rollback <release>`.
 

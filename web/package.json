@@ -18,7 +18,7 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "deploy": "bash deploy/deploy.sh"
+    "deploy": "DEPLOY_HOST=${DEPLOY_HOST:-picplease} bash deploy/deploy.sh"
   },
   "dependencies": {
     "@angular/common": "22.3.4",
