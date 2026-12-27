@@ -92,7 +92,7 @@ The same states as the mobile requester (docs/mobile/requester.md), with web dif
 ## Hosting and backend changes
 - Nginx: `location = /ask { try_files /index.html =404; }`, `no-cache`, headers snippet included. `/` stays 404.
 - CSP: `img-src 'self' data: blob:` (photo grid), `manifest-src 'self'`. `connect-src` already has the API, its WebSocket and R2.
-- R2 CORS: add `GET` from `https://picplease.app` on the dev and prod buckets (the page reads photo bytes to share them). Owner does the prod bucket (prod done 2026-12-27; dev to confirm).
+- R2 CORS: add `GET` from `https://picplease.app` on the dev and prod buckets (the page reads photo bytes to share them). Owner does the prod bucket (dev and prod done 2026-12-27).
 - Backend: no change. `POST /sessions` is open and rate limited (10 per minute per IP); a public page makes creating sessions easier for bots, to watch after launch.
 - Deploy: `web/deploy/deploy.sh` uploads `dist/browser` instead of `dist`.
 
