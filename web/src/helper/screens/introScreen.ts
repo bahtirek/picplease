@@ -1,9 +1,9 @@
 /** Before the first photo: what happens, and Open camera. */
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { helperText } from '../../text';
-import { Brand } from './brand';
+import { Brand } from '../../ui/brand';
 import { HELPER } from './context';
-import { Icon } from './icon';
+import { Icon } from '../../ui/icon';
 import { TownScene } from './scenes';
 
 @Component({

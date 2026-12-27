@@ -1,1 +1,269 @@
-// Traveler flow styles (slices A4 and A5).
+// Traveler screens (designs/screens/traveler-*): values from the design files.
+
+// Home.
+.pp-scene--home {
+  height: 360px;
+}
+
+.pp-brand--large {
+  gap: 10px;
+  .pp-brand__tile {
+    width: 36px;
+    height: 36px;
+    border-radius: 12px;
+    svg {
+      width: 20px;
+      height: 20px;
+    }
+  }
+  .pp-brand__name {
+    font-size: 22px;
+    letter-spacing: -0.5px;
+  }
+}
+
+.pp-sheet--home {
+  padding-top: 28px;
+  padding-bottom: calc(28px + env(safe-area-inset-bottom));
+}
+
+.pp-title--home {
+  font-size: 34px;
+}
+
+.pp-chip--lead {
+  margin: 14px 0 0;
+  align-self: flex-start;
+  gap: 8px;
+}
+
+.pp-chip--pending {
+  background: var(--pp-pending-soft);
+  color: var(--pp-on-pending);
+}
+.pp-chip__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: var(--pp-radius-pill);
+  background: var(--pp-pending);
+}
+
+.pp-how {
+  margin: 14px 0 0;
+  padding: 10px 6px;
+  list-style: none;
+  border-radius: var(--pp-radius-card);
+  background: var(--pp-surface);
+  display: flex;
+  gap: 4px;
+  &__step {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    text-align: center;
+  }
+  &__icon {
+    width: 32px;
+    height: 32px;
+    border-radius: var(--pp-radius-pill);
+    background: var(--pp-surface-2);
+    color: var(--pp-accent-ink);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  &__text {
+    font-size: 12px;
+    line-height: 1.3;
+    font-weight: 600;
+    color: var(--pp-text-2);
+  }
+}
+
+.pp-alert {
+  margin: 14px 0 0;
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 12px 14px;
+  border-radius: 18px;
+  background: var(--pp-danger-soft);
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--pp-text-2);
+  .pp-icon,
+  strong {
+    color: var(--pp-danger);
+  }
+}
+
+.pp-sheet--home .pp-btn {
+  flex-shrink: 0;
+}
+
+.pp-get-app {
+  margin-top: 12px;
+  padding: 12px 16px;
+  border-radius: var(--pp-radius-card);
+  background: var(--pp-surface);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  &__title {
+    font-size: 14px;
+    font-weight: 600;
+  }
+  &__links {
+    display: flex;
+    gap: 10px;
+  }
+  &__link {
+    flex: 1;
+    height: 44px;
+    border-radius: 14px;
+    background: var(--pp-white);
+    color: var(--pp-accent-ink);
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+}
+
+// QR and Nobody scanned: the beach fills the screen behind the content.
+.pp-screen--accent {
+  background: var(--pp-accent);
+  color: var(--pp-on-accent);
+}
+
+.pp-backdrop {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.pp-qr-page {
+  position: relative;
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  padding: calc(20px + env(safe-area-inset-top)) var(--pp-gutter)
+    calc(32px + env(safe-area-inset-bottom));
+}
+
+.pp-topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  height: var(--pp-icon-button);
+}
+
+.pp-icon-btn {
+  width: var(--pp-icon-button);
+  height: var(--pp-icon-button);
+  border: none;
+  border-radius: var(--pp-radius-pill);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  &--glass {
+    background: var(--pp-on-accent-glass);
+    color: var(--pp-on-accent);
+  }
+}
+
+.pp-glass-chip {
+  padding: 8px 12px;
+  border-radius: var(--pp-radius-pill);
+  background: var(--pp-on-accent-glass);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.pp-title--qr {
+  margin-top: 24px;
+}
+
+.pp-lead--accent {
+  font-size: 16px;
+  line-height: 1.4;
+  color: var(--pp-on-accent-muted);
+}
+
+.pp-qr-card {
+  margin-top: 24px;
+  padding: 28px 24px 18px;
+  border-radius: 28px;
+  background: var(--pp-white);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+}
+
+.pp-qr {
+  display: block;
+  width: 225px;
+  max-width: 100%;
+  aspect-ratio: 1;
+  image-rendering: pixelated;
+  &--expired {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--pp-ink);
+    opacity: 0.12;
+    filter: blur(1.5px);
+  }
+}
+
+.pp-qr-status {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--pp-ink);
+  font-size: 15px;
+  font-weight: 600;
+  &--warning {
+    color: var(--pp-warning);
+  }
+  &--expired {
+    gap: 8px;
+    color: var(--pp-text-3);
+  }
+}
+
+.pp-pulse-dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: var(--pp-radius-pill);
+  background: var(--pp-pending);
+  box-shadow: 0 0 0 5px var(--pp-pending-soft);
+  animation: ppPulse 1.6s ease-out infinite;
+}
+
+.pp-btn--light {
+  background: var(--pp-white);
+  color: var(--pp-ink);
+}
+.pp-btn__icon--ink {
+  color: var(--pp-ink);
+}
+
+// Connected.
+.pp-scene--night {
+  height: 320px;
+}
+
+.pp-tile-waiting {
+  aspect-ratio: 1;
+  border-radius: var(--pp-radius-tile);
+  background: var(--pp-surface);
+  border: 2px dashed var(--pp-border);
+}

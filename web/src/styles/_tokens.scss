@@ -13,4 +13,9 @@
   --pp-gutter: 24px;
   --pp-frame-w: 480px;
   --pp-scrim: rgba(22, 18, 31, 0.48);
+
+  // Literal in the design, the same in every theme: the amber "waiting" dot and chip.
+  --pp-pending: #f2a900;
+  --pp-pending-soft: #fff2cc;
+  --pp-on-pending: #5c4200;
 }

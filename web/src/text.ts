@@ -1,14 +1,19 @@
 /**
- * Every string on the page, from docs/mobile/ui-wording.md (the "Web helper" rows: the design's
- * texts, owner decisions 13 and 20 in docs/web/plan.md). The traveler rows come with slices A4, A5.
+ * Every string on the page, from docs/mobile/ui-wording.md (the "Web helper" and "Web traveler"
+ * rows: the design's texts, owner decisions 13, 20 and 22 in docs/web/plan.md). The traveler's
+ * receiving rows come with slice A5.
  */
 
 function photos(n: number): string {
   return n === 1 ? '1 photo' : `${String(n)} photos`;
 }
 
-export const helperText = {
+/** Used by both flows. */
+export const sharedText = {
   brand: 'PicPlease',
+} as const;
+
+export const helperText = {
   privacy: 'Privacy',
 
   opening: {
@@ -116,5 +121,61 @@ export const helperText = {
       `${photos(n)} didn’t send. If you finish now, ${n === 1 ? 'it' : 'they'} won’t be sent.`,
     retry: 'Retry',
     finishAnyway: 'Finish anyway',
+  },
+} as const;
+
+export const travelerText = {
+  home: {
+    title: 'Let a stranger take your photo with their phone.',
+    privacy: 'No account · Nothing stays on their phone',
+    stepsLabel: 'How it works',
+    steps: [
+      '1. Show your QR code',
+      '2. They take the shot',
+      '3. Photos land on your phone',
+    ] as const,
+    ask: 'Ask for a photo',
+    creating: 'Creating…',
+    tryAgain: 'Try again',
+    getApp: 'Get the app for auto-save to Photos',
+    appStore: 'App Store',
+    googlePlay: 'Google Play',
+  },
+
+  createFailed: {
+    strong: 'Couldn’t start.',
+    connection: ' Check your connection and try again.',
+    rateLimited: ' Too many tries. Wait a minute and try again.',
+  },
+
+  qr: {
+    cancel: 'Cancel',
+    title: 'Show this to someone',
+    body: 'Ask them to scan it with their phone camera. No app needed.',
+    codeLabel: 'QR code to join your photo session',
+    expiresIn: (left: string) => `Expires in ${left}`,
+    waiting: 'Waiting for someone to scan…',
+    reconnecting: 'Reconnecting…',
+  },
+
+  nobodyScanned: {
+    expired: 'Expired',
+    title: 'Nobody scanned',
+    body: 'The code expired after 5 minutes. Make a fresh one and try again.',
+    status: 'This code no longer works',
+    tryAgain: 'Try again',
+  },
+
+  cancelSheet: {
+    title: 'Cancel this QR code?',
+    body: 'No one has scanned it yet. You can make a new one anytime.',
+    keep: 'Keep showing',
+    cancel: 'Cancel QR code',
+  },
+
+  connected: {
+    title: 'Connected!',
+    taking: 'Still taking photos…',
+    hint: 'Photos appear here as soon as they’re taken.',
   },
 } as const;

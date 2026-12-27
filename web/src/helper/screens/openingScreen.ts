@@ -1,8 +1,8 @@
 /** While the claim runs: spinner, skeleton rows and a disabled Open camera. */
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { helperText } from '../../text';
-import { Brand } from './brand';
-import { Icon } from './icon';
+import { Brand } from '../../ui/brand';
+import { Icon } from '../../ui/icon';
 import { TownScene } from './scenes';
 
 @Component({

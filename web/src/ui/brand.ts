@@ -1,6 +1,6 @@
 /** The logo tile and the PicPlease wordmark at the top of every screen. */
 import { ChangeDetectionStrategy, Component } from '@angular/core';
-import { helperText } from '../../text';
+import { sharedText } from '../text';
 import { Icon } from './icon';
 
 @Component({
@@ -14,5 +14,5 @@ import { Icon } from './icon';
   `,
 })
 export class Brand {
-  protected readonly text = helperText;
+  protected readonly text = sharedText;
 }

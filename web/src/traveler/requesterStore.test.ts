@@ -242,6 +242,24 @@ describe('requester store: asking (test 3)', () => {
 });
 
 describe('requester store: cancel and stop (test 4)', () => {
+  it('a dropped socket shows reconnecting until the next snapshot', async () => {
+    const t = await asking();
+    t.emit({ type: 'disconnected' });
+    expect(t.store.get().reconnecting).toBe(true);
+    t.emit({ type: 'snapshot', state: 'pending', pending: [] });
+    expect(t.store.get()).toMatchObject({ screen: 'showingQR', reconnecting: false });
+    t.emit({ type: 'disconnected' });
+    t.emit({ type: 'expired' });
+    expect(t.store.get()).toMatchObject({ screen: 'nobodyScanned', reconnecting: false });
+  });
+
+  it('✕ on Nobody scanned goes home', async () => {
+    const t = await asking();
+    t.emit({ type: 'expired' });
+    t.store.leaveExpired();
+    expect(t.store.get().screen).toBe('home');
+  });
+
   it('Cancel on the QR screen calls revoke, never stop, and goes home', async () => {
     const t = await asking();
     const id = t.store.get().sessionId;

@@ -133,6 +133,38 @@ button {
   }
 }
 
+@keyframes ppPulse {
+  0% {
+    box-shadow: 0 0 0 0 var(--pp-pending-soft);
+  }
+  70% {
+    box-shadow: 0 0 0 10px transparent;
+  }
+  100% {
+    box-shadow: 0 0 0 5px var(--pp-pending-soft);
+  }
+}
+
+@keyframes ppSway {
+  0%,
+  100% {
+    transform: rotate(-4deg);
+  }
+  50% {
+    transform: rotate(4deg);
+  }
+}
+
+@keyframes ppWave {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  50% {
+    transform: translateX(10px);
+  }
+}
+
 .pp-bob {
   transform-box: fill-box;
   transform-origin: 50% 100%;
@@ -146,6 +178,17 @@ button {
 }
 .pp-float {
   animation: ppFloat 5s ease-in-out infinite;
+}
+.pp-float2 {
+  animation: ppFloat 6.5s ease-in-out infinite;
+}
+.pp-sway {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: ppSway 4s ease-in-out infinite;
+}
+.pp-wave {
+  animation: ppWave 5s ease-in-out infinite;
 }
 .pp-twinkle {
   animation: ppTwinkle 3s ease-in-out infinite;
@@ -180,17 +223,26 @@ button {
     'white',
     'highlight',
     'ink-deep',
+    'art-01',
     'art-02',
+    'art-03',
+    'art-04',
     'art-05',
+    'art-06',
+    'art-07',
     'art-08',
+    'art-10',
     'art-11',
+    'art-12',
     'art-13',
     'art-14',
+    'art-15',
     'art-17',
     'art-18',
     'art-19',
     'art-20',
     'art-21',
+    'art-22',
     'art-23'
   )
 {

@@ -42,8 +42,14 @@ From the original spec unless marked.
 | Web helper: Finish while sending | Sheet "Photos still sending" / "A few photos are still uploading. Please wait until the upload completes."; progress "N photos left" and "S of T"; "Wait" and "Finish anyway"; "If you finish now, photos that already started will still arrive." |
 | Web helper: Finish with failed photos | Sheet "Some photos didn’t send" / "1 photo didn’t send. If you finish now, it won’t be sent." ("N photos didn’t send. … they won’t be sent."); "Retry" and "Finish anyway" |
 | Web helper: privacy link | Hidden until a privacy policy URL exists |
-| Web traveler: home (`/ask`) | proposed (web plan, owner to approve): the Requester Home text "Ask someone nearby"; on Android with the app installed, a button "Open the app" |
-| Web traveler: QR, Nobody scanned, Claimed, Stop sheet, create failed | the same texts as the app rows above |
+| Web traveler: source | Owner decision 2026-12-26 (docs/web/plan.md 22): the design's texts (designs/screens/traveler-*.html) replace the earlier web traveler rows for Home to Connected. All in web/src/text.ts |
+| Web traveler: home (`/ask`) | "Let a stranger take your photo with their phone."; chip "No account · Nothing stays on their phone"; steps (label "How it works") "1. Show your QR code", "2. They take the shot", "3. Photos land on your phone"; button "Ask for a photo" ("Creating…" while it runs); card "Get the app for auto-save to Photos" with "App Store" and "Google Play" (each only when its store URL is set). Privacy and How it works links hidden until they have pages. On Android with the app installed (A6): "Open the app" |
+| Web traveler: create failed | Alert "Couldn’t start." then "Check your connection and try again." (rate limited: "Too many tries. Wait a minute and try again."); button "Try again" |
+| Web traveler: QR | ✕ (label "Cancel"); chip "Expires in M:SS" (spoken once a minute, then at 0:30 and 0:10); "Show this to someone" / "Ask them to scan it with their phone camera. No app needed."; QR label "QR code to join your photo session"; "Waiting for someone to scan…", while the socket is down "Reconnecting…" |
+| Web traveler: Cancel sheet | ✕ on the QR: "Cancel this QR code?" / "No one has scanned it yet. You can make a new one anytime." with "Keep showing" and "Cancel QR code" (red, revokes) |
+| Web traveler: Nobody scanned | Chip "Expired"; "Nobody scanned" / "The code expired after 5 minutes. Make a fresh one and try again."; "This code no longer works"; button "Try again"; ✕ goes back to Home |
+| Web traveler: Connected (claimed) | "Connected!"; chip "Still taking photos…"; "Photos appear here as soon as they’re taken." |
+| Web traveler: Stop sheet | the same texts as the app rows above (A5) |
 | Web traveler: receiving | proposed (web plan, owner to approve): "Keep this page open to get your photos."; button "Save" (all photos not saved yet, and on each photo); under the grid "Photos aren't saved until you tap Save." |
 | Web traveler: after Save | proposed (web plan, owner to approve): "Saved" on each saved photo |
 | Web traveler: a photo could not be fetched | proposed (web plan, owner to approve): nothing shown; it is fetched again on the next catch-up |

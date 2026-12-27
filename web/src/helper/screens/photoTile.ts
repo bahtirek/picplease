@@ -2,7 +2,7 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { helperText } from '../../text';
 import type { PhotoView } from '../uploader';
-import { Icon, type IconName } from './icon';
+import { Icon, type IconName } from '../../ui/icon';
 
 const BADGE: Record<PhotoView['status'], IconName> = {
   sent: 'check',

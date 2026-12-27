@@ -1,7 +1,8 @@
 /**
  * The traveler's WebSocket messages (docs/web/plan.md "Realtime messages"): `snapshot` (with
  * `pendingPhotos`), `session.claimed`, `photo.ready`, `session.expired`, `window.closed`; close
- * 4401 or 4410 means the session is gone. Malformed messages are ignored.
+ * 4401 or 4410 means the session is gone, any other close is `disconnected`. Malformed messages
+ * are ignored.
  */
 import { SESSION_STATES, readPendingList, type PendingPhoto, type SessionState } from '../core/api';
 import { Realtime, type SocketOptions } from '../core/realtime';
@@ -12,7 +13,9 @@ export type RequesterEvent =
   | { type: 'photoReady'; photoId: string }
   | { type: 'expired' }
   | { type: 'windowClosed' }
-  | { type: 'gone' };
+  | { type: 'gone' }
+  /** The socket dropped and is reconnecting; the next snapshot means it is back. */
+  | { type: 'disconnected' };
 
 export interface RequesterRealtimeDeps extends SocketOptions {
   url: string;
@@ -28,6 +31,9 @@ export function createRequesterRealtime(deps: RequesterRealtimeDeps): Realtime {
     token,
     onGone: () => {
       onEvent({ type: 'gone' });
+    },
+    onDrop: () => {
+      onEvent({ type: 'disconnected' });
     },
     onMessage: (type, data) => {
       const event = toEvent(type, data);

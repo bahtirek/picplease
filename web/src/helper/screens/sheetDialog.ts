@@ -17,7 +17,7 @@ import {
 import { helperText } from '../../text';
 import { unsent } from '../state';
 import { HELPER } from './context';
-import { Icon } from './icon';
+import { Icon } from '../../ui/icon';
 
 @Component({
   selector: 'pic-sheet-dialog',

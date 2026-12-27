@@ -87,6 +87,14 @@ describe('requester realtime', () => {
     expect(events).toEqual([{ type: 'gone' }]);
   });
 
+  it('any other close is disconnected, and a stop is not', () => {
+    const { realtime, last, events } = setup();
+    last().onclose?.({ code: 1006 });
+    expect(events).toEqual([{ type: 'disconnected' }]);
+    realtime.stop();
+    expect(events).toHaveLength(1);
+  });
+
   it('reconnectNow connects at once and drops the waiting reconnect', async () => {
     const { realtime, sockets, last, wake } = setup();
     realtime.reconnectNow();

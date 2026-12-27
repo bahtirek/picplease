@@ -4,9 +4,9 @@
  */
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { helperText } from '../../text';
-import { Brand } from './brand';
+import { Brand } from '../../ui/brand';
 import { HELPER } from './context';
-import { Icon, type IconName } from './icon';
+import { Icon, type IconName } from '../../ui/icon';
 import { Promo } from './promo';
 import { TownScene } from './scenes';
 

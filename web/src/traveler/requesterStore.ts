@@ -36,6 +36,8 @@ export interface TravelerState {
   createError: ApiErrorCode | null;
   /** On summary: photos saved in this session. */
   received: number;
+  /** The socket dropped and has not had a snapshot since. */
+  reconnecting: boolean;
 }
 
 export const INITIAL_TRAVELER_STATE: TravelerState = {
@@ -44,6 +46,7 @@ export const INITIAL_TRAVELER_STATE: TravelerState = {
   qr: null,
   createError: null,
   received: 0,
+  reconnecting: false,
 };
 
 /** The photo side of a session (A5): download, decode check, Save, ack, ledger. */
@@ -160,6 +163,11 @@ export class RequesterStore {
     }
   }
 
+  /** ✕ on Nobody scanned: back to Home. */
+  leaveExpired(): void {
+    if (this.get().screen === 'nobodyScanned') this.set({ screen: 'home' });
+  }
+
   /** Stop sheet confirmed: call stop, never revoke, and cancel nothing (owner 2026-11-26). */
   async stopReceiving(): Promise<void> {
     const live = this.live;
@@ -253,7 +261,11 @@ export class RequesterStore {
     const { screen } = this.get();
     switch (event.type) {
       case 'snapshot':
+        if (this.get().reconnecting) this.set({ reconnecting: false });
         this.applySnapshot(live, event.state, event.pending);
+        return;
+      case 'disconnected':
+        this.set({ reconnecting: true });
         return;
       case 'claimed':
         if (screen === 'showingQR') this.claim(live);
@@ -320,6 +332,7 @@ export class RequesterStore {
       cancelStopRetry: null,
     };
     this.live = live;
+    this.set({ reconnecting: false });
     return live;
   }
 
@@ -424,6 +437,7 @@ export class RequesterStore {
     this.cancelStopRetry(live);
     this.forget(live.sessionId);
     if (this.live === live) this.live = null;
+    this.set({ reconnecting: false });
   }
 
   /** The session is over for this tab: its token and its ledger go. */

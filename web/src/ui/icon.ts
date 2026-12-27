@@ -16,7 +16,13 @@ export type IconName =
   | 'upload'
   | 'codeInvalid'
   | 'people'
-  | 'wifiOff';
+  | 'wifiOff'
+  | 'shield'
+  | 'qr'
+  | 'qrCancel'
+  | 'phoneCheck'
+  | 'close'
+  | 'clock';
 
 @Component({
   selector: 'pic-icon',
@@ -97,6 +103,33 @@ export type IconName =
           <svg:path d="M2 8.5a15 15 0 0 1 20 0M5.5 12a10 10 0 0 1 13 0M9 15.5a5 5 0 0 1 6 0" />
           <svg:circle cx="12" cy="19" r="1" />
           <svg:path d="M3 3l18 18" />
+        }
+        @case ('shield') {
+          <svg:path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z" />
+          <svg:path d="M9 12l2 2 4-4" />
+        }
+        @case ('qr') {
+          <svg:rect x="4" y="4" width="6" height="6" rx="1" />
+          <svg:rect x="14" y="4" width="6" height="6" rx="1" />
+          <svg:rect x="4" y="14" width="6" height="6" rx="1" />
+          <svg:path d="M14 14h2v2h-2zM18 18h2v2h-2zM14 20h2M20 14v2" />
+        }
+        @case ('qrCancel') {
+          <svg:rect x="4" y="4" width="6" height="6" rx="1" />
+          <svg:rect x="14" y="4" width="6" height="6" rx="1" />
+          <svg:rect x="4" y="14" width="6" height="6" rx="1" />
+          <svg:path d="M14 14h2v2M20 14v6h-4M14 18v2" />
+        }
+        @case ('phoneCheck') {
+          <svg:rect x="7" y="2" width="10" height="20" rx="2" />
+          <svg:path d="M10 12l2 2 3-4" />
+        }
+        @case ('close') {
+          <svg:path d="M6 6l12 12M18 6L6 18" />
+        }
+        @case ('clock') {
+          <svg:circle cx="12" cy="12" r="9" />
+          <svg:path d="M12 7v5l3 2" />
         }
       }
     </svg>

@@ -27,6 +27,8 @@ export interface RealtimeDeps extends SocketOptions {
   onMessage: (type: string, data: unknown) => void;
   /** Close 4401 or 4410: the session is over for this token. */
   onGone: () => void;
+  /** Any other close: the socket is down and a reconnect follows. */
+  onDrop?: () => void;
 }
 
 export const CLOSE_UNAUTHORIZED = 4401;
@@ -103,6 +105,7 @@ export class Realtime {
         this.deps.onGone();
         return;
       }
+      this.deps.onDrop?.();
       void this.reconnect();
     };
   }

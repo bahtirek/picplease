@@ -1,9 +1,9 @@
 /** All sent: the celebration scene and the Try PicPlease card. */
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { helperText } from '../../text';
-import { Brand } from './brand';
+import { Brand } from '../../ui/brand';
 import { HELPER } from './context';
-import { Icon } from './icon';
+import { Icon } from '../../ui/icon';
 import { PartyScene } from './scenes';
 
 @Component({
