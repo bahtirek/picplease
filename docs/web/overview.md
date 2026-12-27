@@ -13,7 +13,7 @@ If the native app is installed, it opens instead. Helper: the app claims `/s/*`,
 - Angular 22 (standalone components, zoneless, signals, no router), strict TypeScript, global SCSS only, Vitest with happy-dom through `ng test`, ESLint (angular-eslint) and Prettier. Approved dependencies: plan.md decision 1; ask before adding any other.
 - One app, two lazy chunks: `main.ts` picks the flow from the path, so the helper's phone never downloads traveler code and the other way round.
 - Size budget: 80 KB gzip JS plus CSS per flow (start-up files, global CSS and the flow's chunks), checked by the build.
-- Static files served by Nginx at picplease.app (hosting.md, deploy.md). Talks to `https://api.picplease.app` (CORS: only `https://picplease.app`). Photos go directly to and from R2 (R2 CORS allows PUT from `https://picplease.app`; GET, for the traveler's downloads, is still to add on the buckets, deploy.md).
+- Static files served by Nginx at picplease.app (hosting.md, deploy.md). Talks to `https://api.picplease.app` (CORS: only `https://picplease.app`). Photos go directly to and from R2 (R2 CORS allows PUT, for the helper's uploads, and GET, for the traveler's downloads, from `https://picplease.app`, deploy.md).
 - Config in `web/src/environments/` (public values): API base, WebSocket URL, App Store URL and app id, Play Store URL, Android package (api-usage.md).
 
 ## Rules

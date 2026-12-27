@@ -18,7 +18,7 @@ Files: `web/deploy/deploy.sh` (run as `npm run deploy` from `web/`), `nginx-web.
    ```
 2. Headers snippet: copy `web/deploy/nginx-web-headers.conf` to `/etc/nginx/snippets/picplease-web-headers.conf`.
 3. In the `picplease.app` 443 server block (keep the Certbot certificate lines), replace the placeholder content with `web/deploy/nginx-web.conf`. The port 80 block keeps Certbot's redirect and ACME challenge. Then `nginx -t && systemctl reload nginx`.
-4. R2 CORS on `picplease-photos-prod` (owner, done 2026-11-19): `AllowedOrigins` `https://picplease.app`, `AllowedMethods` `PUT`, `AllowedHeaders` `content-type`, `MaxAgeSeconds` 3600. Uploads send only `content-type`, the one header the API signs. The traveler (`/ask`) also needs `GET` in `AllowedMethods` on the dev and prod buckets (it fetches the photo bytes; owner, not done yet). To try the page on a computer against the dev bucket, add `http://localhost:5173` to the dev bucket's rule only (and set the local API's `WEB_ORIGIN` to it).
+4. R2 CORS on `picplease-photos-prod` (owner; PUT done 2026-11-19, GET added 2026-12-27): `AllowedOrigins` `https://picplease.app`, `AllowedMethods` `PUT`, `GET`, `AllowedHeaders` `content-type`, `MaxAgeSeconds` 3600. Uploads send only `content-type`, the one header the API signs. The traveler (`/ask`) needs `GET` because it fetches the photo bytes; without it the browser blocks the download ("No 'Access-Control-Allow-Origin' header"). The dev bucket needs the same rule. To try the page on a computer against the dev bucket, add `http://localhost:5173` to the dev bucket's rule only (and set the local API's `WEB_ORIGIN` to it).
 
 The first `npm run deploy` then installs the first release.
 

@@ -41,7 +41,7 @@ Update this file at the end of every slice. A new session starts by reading it.
 
 ## To confirm (owner)
 - Provider snapshot of the finished server.
-- R2: CORS rule on the dev bucket (prod done 2026-11-19: PUT from https://picplease.app, header content-type), 2-day expiry rule, buckets private, separate dev and prod tokens, secrets in a password manager.
+- R2: CORS rule on the dev bucket (prod: PUT from https://picplease.app, header content-type, done 2026-11-19; GET added 2026-12-27 after the traveler's downloads were blocked, checked working; dev bucket needs the same PUT and GET rule), 2-day expiry rule, buckets private, separate dev and prod tokens, secrets in a password manager.
 - Push credentials: APNs .p8 key (key id, Team ID, bundle id) and the Firebase service account JSON, so the APNs and FCM adapters can be tried for real.
 - Google Play account. App identifier: Android app.picplease, iOS app.picplease.ios (Apple would not register app.picplease). Apple Team ID 44NBW3DS2Q (set as DEVELOPMENT_TEAM for the app target).
 
