@@ -1,6 +1,6 @@
 # web/ (helper page at /s/, traveler page at /ask)
 
-Read docs/web/plan.md first (the move to Angular, slices A1 to A6). web/ was created with `ng new` (Angular CLI 22.3.2) on 2026-12-24; the page before it is in web-old/, kept as the source to port from (A2 to A5). Until A6 is done, the other docs/web files describe the helper page as it was before Angular; read them only when the slice names them.
+Read docs/web/plan.md first (the move to Angular, slices A1 to A6). web/ was created with `ng new` (Angular CLI 22.3.2) on 2026-12-24; the page before it is in web-old/, kept as the source to port from (A2 to A5). The other docs/web files (overview, modules, flow-and-states, hosting, api-usage, tests, deploy) describe the Angular page with both flows; read them only when the slice names them.
 
 ## Rules
 - Angular (standalone components, zoneless, signals, no router), strict TypeScript, SCSS, Vitest (happy-dom) through `ng test`, ESLint (angular-eslint), Prettier.

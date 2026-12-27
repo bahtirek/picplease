@@ -1,4 +1,4 @@
-# Web: deploy and real-device check
+# Web: deploy and real-device check (both flows)
 
 Files: `web/deploy/deploy.sh` (run as `npm run deploy` from `web/`), `nginx-web.conf`, `nginx-web-headers.conf`. Same approach as the backend (docs/backend/deploy.md): build on the owner's machine, rsync a release, switch a symlink. The page is static, so nothing restarts.
 
@@ -18,7 +18,7 @@ Files: `web/deploy/deploy.sh` (run as `npm run deploy` from `web/`), `nginx-web.
    ```
 2. Headers snippet: copy `web/deploy/nginx-web-headers.conf` to `/etc/nginx/snippets/picplease-web-headers.conf`.
 3. In the `picplease.app` 443 server block (keep the Certbot certificate lines), replace the placeholder content with `web/deploy/nginx-web.conf`. The port 80 block keeps Certbot's redirect and ACME challenge. Then `nginx -t && systemctl reload nginx`.
-4. R2 CORS on `picplease-photos-prod` (owner, done 2026-11-19): `AllowedOrigins` `https://picplease.app`, `AllowedMethods` `PUT`, `AllowedHeaders` `content-type`, `MaxAgeSeconds` 3600. Uploads send only `content-type`, the one header the API signs. To try the page on a computer against the dev bucket, add `http://localhost:5173` to the dev bucket's rule only (and set the local API's `WEB_ORIGIN` to it).
+4. R2 CORS on `picplease-photos-prod` (owner, done 2026-11-19): `AllowedOrigins` `https://picplease.app`, `AllowedMethods` `PUT`, `AllowedHeaders` `content-type`, `MaxAgeSeconds` 3600. Uploads send only `content-type`, the one header the API signs. The traveler (`/ask`) also needs `GET` in `AllowedMethods` on the dev and prod buckets (it fetches the photo bytes; owner, not done yet). To try the page on a computer against the dev bucket, add `http://localhost:5173` to the dev bucket's rule only (and set the local API's `WEB_ORIGIN` to it).
 
 The first `npm run deploy` then installs the first release.
 
@@ -61,20 +61,27 @@ Checked again for the Angular build (2026-12-27) the same way: `nginx -t` passes
 
 ## Real-device check (owner, after the first deploy)
 
-On an iPhone (Safari) and an Android phone (Chrome), with a traveler session from the iOS app on another phone:
+On an iPhone (Safari) and an Android phone (Chrome). Two phones: one is the traveler, the other helps.
 
-1. Scan the QR with the phone's camera. The page opens, and the address bar no longer shows the part after `#`.
-2. "Allow camera": the system prompt shows, and the rear camera opens.
-3. Shoot 6 photos quickly: the 6th tap shows "All 5 sending, one second…", and the shutter comes back by itself. All 6 arrive in the traveler's camera roll, upright, with no location in their details.
-4. Switch to another app for under 30 s and come back: still shooting, and the camera works again.
-5. Switch away for over 30 s: on return the page shows the wrap-up and thanks. The traveler's app shows the summary.
-6. New session. Close the tab while shooting: within about 30 s the traveler's session finishes (summary on the traveler's phone). If it only finishes after about 2 minutes, the keepalive finish did not arrive (most likely its CORS preflight). Note the browser and version: the fallback is a text/plain body, which needs a backend change.
-7. Lock the screen while photos are sending, then unlock: the page carries on or wraps up as in steps 4 and 5.
-8. The traveler taps Stop: the page shows "Session ended. Thanks for your help!".
-9. Airplane mode while shooting: the banner shows and the shutter is blocked. Back online: the shutter works.
-10. Deny the camera, or block it in site settings: the no-camera screen shows the denied text.
-11. Reload during shooting: the page comes back to "Allow camera" without a new claim.
-12. Scan an old or used code: "This code was already used" or "This code isn't valid anymore".
-13. Tap Finish with photos still sending: "Sending photo, please keep this open.", then "Thanks for helping!".
+Helper (traveler session from the app or from `/ask` on the other phone):
+1. Scan the QR with the phone's camera. The page opens on "Opening…", and the address bar no longer shows the part after `#`.
+2. Open camera: the phone's camera app opens. Take a photo and use it: it appears in the grid and reaches the traveler, upright, with no location in its details.
+3. Take 6 photos quickly: while 5 are sending, Take another is off with "5 photos are sending. You can take another in a moment."; all 6 arrive.
+4. Pick an old photo from the gallery instead (where the camera app allows it): "Take a new photo", nothing is sent.
+5. Switch to another app for under 30 s and come back: still on the grid. Over 30 s: the page wraps up and shows "All sent!"; the traveler sees the summary.
+6. New session. Close the tab while photos send: within about 30 s the traveler's session finishes.
+7. Airplane mode: the offline banner shows and photos wait in the grid; back online they send.
+8. Finish with photos still sending: "Photos still sending", then "All sent!".
+9. The traveler stops: "The session has ended".
+10. Reload on the grid: the grid comes back without a new claim. Scan a used or old code: "Someone else is already helping" or "This code doesn't work".
+
+Traveler (`/ask`; the other phone helps on the web page, then in the app):
+11. Ask for a photo: the QR shows with the countdown and the screen stays on. Let it run out: "Nobody scanned", Try again makes a fresh code.
+12. ✕ on the QR, then Cancel QR code: back home; scanning that code now says it doesn't work.
+13. The helper scans: "Connected!", then photos arrive in the grid. Save all (iPhone: Save Images in the share sheet; Android: share or download): the photos are in Photos or the gallery; cancel the share once and see Not saved yet.
+14. Reload while receiving: the session comes back, and photos not saved download again (none twice).
+15. ✕ while the helper is uploading: "Photos are still arriving"; Stop session: the helper sees "The session has ended", and the summary shows how many were saved.
+16. Leave with photos not saved: the browser asks "Leave page?".
+17. With the app installed: on Android (after slice N2), Home shows "Open the app" and it opens the app; on iPhone (with `appStoreAppId` set), the Smart App Banner shows Open. If the banner does not show, Safari ignores the tag added by script: it then has to come from Nginx on `/ask`. A code scanned with the app installed opens the app.
 
 Record the results (device, OS and browser versions) in docs/PROGRESS.md.

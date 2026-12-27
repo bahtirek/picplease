@@ -1,6 +1,6 @@
-# Web: helper screens, states and the one-photo flow
+# Web: screens, states and flows
 
-The helper page on Angular (slices A2a and A2b, docs/web/plan.md). Screens and texts follow the design handoff (designs/README.md); wording is in docs/mobile/ui-wording.md ("Web helper" rows). The page uses the phone's own camera app (plan.md decision 9). Mobile names in brackets.
+Helper first, then the traveler (`/ask`). The helper page on Angular (slices A2a and A2b, docs/web/plan.md). Screens and texts follow the design handoff (designs/README.md); wording is in docs/mobile/ui-wording.md ("Web helper" rows). The page uses the phone's own camera app (plan.md decision 9). Mobile names in brackets.
 
 ## Screens (`state.screen`)
 | Screen | When | Shows |
@@ -46,3 +46,42 @@ Esc and a tap on the backdrop mean the safe action (Cancel, Wait). If the last p
 - 2 minutes on the grid with nothing sending, no sheet, no photo being prepared and the camera closed: finish.
 - WebSocket from the claim until thanks, ended or codeProblem: `session.finished` (or a snapshot in finished) wraps up; `session.ended`, a snapshot in revoked, expired, closed or stopped, or close 4401 or 4410 goes to ended. Other closes reconnect after 1 to 30 s with jitter, reset by each snapshot.
 - A reload restores the tab's token, the photos not yet confirmed and the sent count. The token, the sent count and the stored photos are removed on thanks and ended.
+
+# Traveler (`/ask`)
+
+The same states as the mobile requester (docs/mobile/requester.md), built in A3 to A5b. Screens and texts from the design (designs/, decisions 22 and 23); wording in docs/mobile/ui-wording.md ("Web traveler" rows).
+
+## Screens (`state.screen`)
+| Screen | When | Shows |
+|---|---|---|
+| opening | `/ask` opened, the tab's stored session is being checked | Home with Ask for a photo waiting |
+| home | No session in this tab | Title, privacy chip, How it works steps, Ask for a photo, the Get the app card (store links that are set); on Android with the app installed, the Open the app card instead |
+| creating | `POST /sessions` in flight | Ask for a photo busy ("Creating…") |
+| createFailed | The create failed | The alert in place of the steps (connection, or rate limited), Try again |
+| showingQR | Session created | The QR (`qrPngBase64` as a `data:` image), countdown, ✕; screen kept on (Wake Lock). ✕ opens "Cancel this QR code?": only Cancel QR code revokes |
+| nobodyScanned | `session.expired`, or the countdown at zero and a status check | Nobody scanned, Try again (a fresh session), ✕ back home |
+| claimed | `session.claimed` | The receiving layout with waiting tiles, Save off |
+| receiving | The first photo shown | The grid: Arriving, not saved and saved tiles; Save all, Save on one photo; the Save hint |
+| stopping / stopped | Stop confirmed; the stop call on its way / answered | Receiving with ✕ and Done hidden, still receiving what the helper sent |
+| summary | `window.closed`, or a snapshot or status in `closed` | How many saved, Done (home) and Ask for more (Done, then a fresh code); Save stays if photos were never saved |
+
+Chips on the grid, in order: Reconnecting, Not saved yet (the last Save cancelled or failed), Session stopped, else Still taking photos.
+
+## Stop (decision 23)
+✕ and Done ask `GET /sessions/:id/photos` first (up to 3 s, both off meanwhile): "Photos are still arriving" with the progress box while the helper uploads or with no answer, else "Stop the session?"; with nothing left to send, stop at once. Stop calls stop, never revoke; an unanswered stop is retried with the realtime backoff while the page is open, when it comes back, and after a reload.
+
+## One photo
+One at a time: ledger check (acknowledged: skip; saved: ack only), `GET /photos/:id/download`, fetch the signed URL into a Blob, check it decodes (`createImageBitmap`), show it as not saved. Bytes stay in memory only. A failed step retries (1, 2, 4, 8 s); after 5 failures, or NOT_FOUND, UNAUTHORIZED, SESSION_GONE or INVALID_REQUEST, the photo leaves the grid until a listing names it again.
+
+## Save and ack
+Save hands the shown photos not saved yet to the share sheet as JPEG files (`navigator.canShare({ files })`; iPhone: Save Images puts them in Photos), else one `<a download>` per photo. Only a completed share or download marks them saved in the ledger and queues `POST /photos/:id/ack`; a cancelled share (AbortError) or a failure changes nothing. Acks go one at a time and retry without end while the page is open; NOT_FOUND and SESSION_GONE count as acknowledged. The server closes the window when every photo is acknowledged and the helper can send no more, so the summary comes after everything is saved.
+
+## Reload and leaving
+- A reload restores the tab's session from sessionStorage and asks its status: pending shows the stored QR again (no stored QR: revoke, home); claimed, finished or stopped reconnect, and photos not acknowledged download again; anything else goes home. No answer carries on from what the tab knows until the socket's snapshot.
+- The browser's "Leave page?" prompt (`beforeunload`) shows while a shown photo is not saved (proposed).
+- No push on the web: the socket stays open while hidden; on return it reconnects at once and the snapshot brings what was sent meanwhile.
+
+## Opening the native app
+- iPhone: the Smart App Banner (`apple-itunes-app`, `app-argument=https://picplease.app/ask`), added by the traveler flow only when `appStoreAppId` is set; with the app installed it shows Open. Whether Safari honours a tag added by script is checked on the device (deploy.md).
+- Android: `navigator.getInstalledRelatedApps()` with the manifest's `related_applications` (the Play app `app.picplease`). When it reports the app, Home shows Open the app, an `intent://picplease.app/ask#Intent;scheme=https;package=app.picplease;end` link. Chrome reports it only once the app declares the website (`asset_statements`, slice N2); until then the store links show.
+- `/ask` goes into `apple-app-site-association` only after an iOS build that handles `/ask` is the one people have (slice N1).

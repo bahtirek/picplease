@@ -21,7 +21,7 @@ Read only what the current task needs. Do not load everything.
 | Mobile shared core, requester, helper, shell | docs/mobile/core.md, requester.md, helper.md, shell.md |
 | Mobile test cases and build order | docs/mobile/tests.md, milestones.md |
 | Android: answers on heartbeat, Stop sheet, launch restore (slice 8a) | docs/mobile/android-answers.txt |
-| Helper web page (web/): start here, then the file the slice names | docs/web/overview.md, slices.md |
-| Helper web page deploy, server setup and real-device check | docs/web/deploy.md |
-| Web plan: Angular for both flows, traveler page at /ask, open the app (A1–A6, N1–N2) | docs/web/plan.md |
+| Web page (web/, helper at /s/ and traveler at /ask): start here, then the file the slice names | docs/web/overview.md, slices.md |
+| Web page deploy, server setup and real-device check | docs/web/deploy.md |
+| Web plan and decisions (history once A6 is done): Angular for both flows, traveler page at /ask, open the app (A1–A6, N1–N2) | docs/web/plan.md |
 
