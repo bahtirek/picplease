@@ -24,7 +24,7 @@ function photo(photoId: string, status: ReceivedPhoto['status']): ReceivedPhoto 
 async function setup(
   initial: Partial<TravelerState>,
   stores: StoreUrls = { app: null, play: 'https://play' },
-  options: { photos?: Partial<ReceiverState>; saveMode?: SaveMode } = {},
+  options: { photos?: Partial<ReceiverState>; saveMode?: SaveMode; appInstalled?: boolean } = {},
 ) {
   const state = signal<Readonly<TravelerState>>({ ...INITIAL_TRAVELER_STATE, ...initial });
   const photos = signal<Readonly<ReceiverState> | null>({ ...NO_PHOTOS, ...options.photos });
@@ -50,6 +50,8 @@ async function setup(
     wakeLock,
     appStoreUrl: stores.app,
     playStoreUrl: stores.play,
+    appInstalled: signal(options.appInstalled ?? false),
+    openAppUrl: 'intent://picplease.app/ask#Intent;scheme=https;package=app.picplease;end',
     now: () => now,
   };
   TestBed.configureTestingModule({
@@ -120,6 +122,20 @@ describe('TravelerApp', () => {
     TestBed.resetTestingModule();
     const none = await setup({ screen: 'home' }, { app: null, play: null });
     expect(none.el.querySelector('.pp-get-app')).toBeNull();
+  });
+
+  it('with the app installed, Open the app replaces the store links (test 10)', async () => {
+    const { el } = await setup({ screen: 'home' }, undefined, { appInstalled: true });
+    expect(el.querySelector('.pp-get-app')).toBeNull();
+    const card = el.querySelector('.pp-open-app');
+    expect(card && text(card)).toBe(
+      `${travelerText.home.appInstalled}${travelerText.home.appInstalledBody} ${travelerText.home.openApp}`,
+    );
+    const links = [...el.querySelectorAll('a')];
+    expect(links.map((a) => a.textContent.trim())).toEqual([travelerText.home.openApp]);
+    expect(links[0]?.getAttribute('href')).toBe(
+      'intent://picplease.app/ask#Intent;scheme=https;package=app.picplease;end',
+    );
   });
 
   it('creating shows a busy Creating…', async () => {

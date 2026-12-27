@@ -1,6 +1,7 @@
 /**
  * Home (traveler-01-home) and its states: opening (a reload is checking the stored session, the
  * button waits), creating (spinner) and createFailed (the alert in place of the steps, Try again).
+ * On Android with the app installed the Get the app card becomes Open the app (traveler-state-open-app).
  */
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { travelerText } from '../../text';
@@ -66,7 +67,18 @@ import { HomeScene } from './scenes';
           }
         }
       </button>
-      @if (ctx.appStoreUrl || ctx.playStoreUrl) {
+      @if (ctx.appInstalled()) {
+        <div class="pp-open-app">
+          <span class="pp-open-app__text"
+            ><strong>{{ text.home.appInstalled }}</strong
+            >{{ text.home.appInstalledBody }}</span
+          >
+          <a class="pp-open-app__link" [href]="ctx.openAppUrl">
+            <pic-icon name="external" />
+            {{ text.home.openApp }}
+          </a>
+        </div>
+      } @else if (ctx.appStoreUrl || ctx.playStoreUrl) {
         <div class="pp-get-app">
           <span class="pp-get-app__title">{{ text.home.getApp }}</span>
           <div class="pp-get-app__links">

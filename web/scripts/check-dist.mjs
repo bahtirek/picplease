@@ -1,9 +1,11 @@
 // Checks the build output against the hosting rules (docs/web/hosting.md): no inline scripts or
-// styles (the CSP allows only 'self'), no external URLs in index.html, and valid app link files.
+// styles (the CSP allows only 'self'), no external URLs in index.html, valid app link files, and a
+// manifest naming the Android app (Chrome's getInstalledRelatedApps for "Open the app").
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 export const TEAM_APP_ID = '44NBW3DS2Q.app.picplease.ios';
+export const ANDROID_PACKAGE = 'app.picplease';
 
 export function checkDist(dir) {
   const problems = [];
@@ -26,6 +28,8 @@ export function checkDist(dir) {
       problems.push('index.html has inline styles');
     if (/\s(?:src|href)="(?:https?:)?\/\//i.test(html))
       problems.push('index.html loads from another origin');
+    if (!/<link\b[^>]*\brel="manifest"[^>]*\bhref="\/?manifest\.webmanifest"/i.test(html))
+      problems.push('index.html does not link manifest.webmanifest');
   }
 
   const aasa = read('.well-known/apple-app-site-association');
@@ -47,6 +51,16 @@ export function checkDist(dir) {
       if (!Array.isArray(JSON.parse(assetlinks))) problems.push('assetlinks.json is not an array');
     } catch {
       problems.push('assetlinks.json is not valid JSON');
+    }
+  }
+  const manifest = read('manifest.webmanifest');
+  if (manifest !== null) {
+    try {
+      const apps = JSON.parse(manifest).related_applications ?? [];
+      if (!apps.some((app) => app.platform === 'play' && app.id === ANDROID_PACKAGE))
+        problems.push(`manifest.webmanifest does not list the Play app ${ANDROID_PACKAGE}`);
+    } catch {
+      problems.push('manifest.webmanifest is not valid JSON');
     }
   }
   return problems;

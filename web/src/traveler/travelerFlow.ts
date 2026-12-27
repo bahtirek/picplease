@@ -3,6 +3,7 @@
  * socket, the wake lock and the page's visibility, restores a stored session and starts the
  * screens. The photo work (download, Save, ack) is the PhotoReceiver, one per session; the screens
  * see the current one's state, and the browser asks "Leave page?" while a photo is not saved.
+ * It also offers the native app (nativeApp.ts): the Smart App Banner and Android's Open the app.
  */
 import { computed, provideZonelessChangeDetection, signal } from '@angular/core';
 import { bootstrapApplication } from '@angular/platform-browser';
@@ -10,6 +11,12 @@ import { ApiClient } from '../core/api';
 import { isAppleMobile } from '../core/device';
 import { ScreenWakeLock, type WakeLockDeps } from '../core/wakeLock';
 import { environment } from '../environments/environment';
+import {
+  addSmartAppBanner,
+  isAppInstalled,
+  openAppUrl,
+  type RelatedAppsNavigator,
+} from './nativeApp';
 import { PhotoLedger } from './photoLedger';
 import { decodes, fetchPhoto } from './download';
 import { PhotoSaver } from './photoSaver';
@@ -21,6 +28,13 @@ import { TravelerApp } from './screens/travelerApp';
 import { RequesterTokenStore } from './tokenStore';
 
 export async function startTraveler(): Promise<void> {
+  addSmartAppBanner(document, environment.appStoreAppId);
+  const appInstalled = signal(false);
+  void isAppInstalled(navigator as RelatedAppsNavigator, environment.androidPackage).then(
+    (installed) => {
+      appInstalled.set(installed);
+    },
+  );
   const api = new ApiClient({ baseUrl: environment.apiBase });
   const objectUrls = {
     createObjectUrl: (blob: Blob) => URL.createObjectURL(blob),
@@ -92,6 +106,8 @@ export async function startTraveler(): Promise<void> {
     wakeLock,
     appStoreUrl: environment.appStoreUrl,
     playStoreUrl: environment.playStoreUrl,
+    appInstalled,
+    openAppUrl: openAppUrl(environment.androidPackage),
     now: () => Date.now(),
     actions: {
       ask: () => void store.startAsking(),

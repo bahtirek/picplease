@@ -6,7 +6,7 @@ Files: `web/deploy/deploy.sh` (run as `npm run deploy` from `web/`), `nginx-web.
 
 | Path | What |
 |---|---|
-| `/var/www/picplease.app/releases/<commit>_<UTC time>/` | One build (`index.html`, `assets/`, `.well-known/`, `version.json`). Owned by `deploy`, world-readable. The newest 5 are kept. |
+| `/var/www/picplease.app/releases/<commit>_<UTC time>/` | One build: the contents of `web/dist/browser` (`index.html`, the hashed `main-*.js`, `chunk-*.js` and `styles-*.css` at the top level, `manifest.webmanifest`, `.well-known/`) plus `version.json`. Owned by `deploy`, world-readable. The newest 5 are kept. |
 | `/var/www/picplease.app/current` | Symlink to the live release; the Nginx `root`. |
 | `/etc/nginx/snippets/picplease-web-headers.conf` | Security headers, included in every location. |
 
@@ -28,25 +28,31 @@ The first `npm run deploy` then installs the first release.
 npm run deploy
 ```
 
-Needs Node 24, SSH access as `deploy`, a clean committed tree, and no `.env.local` or `.env.production.local` (they would override the production values in `.env.production`). Steps: lint, test, build (with the size and dist checks), write `dist/version.json` with the commit, rsync the release, switch `current`, prune, then poll `https://picplease.app/version.json` until it shows the commit. `DEPLOY_HOST` (default `deploy@api.picplease.app`) and `VERSION_URL` can be overridden.
+Needs Node 24, SSH access as `deploy`, a clean committed tree, and no `.env.local` or `.env.production.local` (they would override the production values in `.env.production`). Steps: lint, test, build (with the size and dist checks), write `dist/browser/version.json` with the commit, check the bundles point at `https://api.picplease.app`, rsync the release, switch `current`, prune, then poll `https://picplease.app/version.json` until it shows the commit. `DEPLOY_HOST` (default `deploy@api.picplease.app`) and `VERSION_URL` can be overridden.
 
 Rollback: `npm run deploy -- rollback` (the release before the current one) or `npm run deploy -- rollback <release>`.
 
-`index.html` is served with `no-cache` and the hashed assets for a year, so a deploy reaches new visitors at once and a page already open keeps working.
+`index.html` is served with `no-cache` and the hashed bundles for a year, so a deploy reaches new visitors at once and a page already open keeps working.
 
 ## What is served
 
 | Path | Answer |
 |---|---|
-| `/s/<anything>` | `index.html`, `no-cache` |
-| `/assets/*` | Vite's hashed bundles, cached a year, immutable |
+| `/s/<anything>` | `index.html`, `no-cache` (helper flow) |
+| `/ask` (exactly; a query string is fine, `/ask/` is 404) | `index.html`, `no-cache` (traveler flow) |
+| `/<name>-<8-character hash>.js` or `.css` at the top level | Angular's hashed bundles, cached a year, immutable. Matched by a regex location: a bundle with another hash length, or a file in a subfolder such as `media/`, would be 404 |
 | `/.well-known/apple-app-site-association`, `/.well-known/assetlinks.json` | `application/json`, cached an hour, no redirect |
+| `/manifest.webmanifest` | `application/manifest+json`, cached an hour: `related_applications` names the Play app, so Chrome can tell `/ask` whether it is installed ("Open the app") |
 | `/version.json` | the live commit, `no-store` |
-| anything else, including `/` | 404 (there is no landing page yet) |
+| anything else, including `/`, `/index.html` and `3rdpartylicenses.txt` | 404 (there is no landing page yet) |
 
-Every answer carries the headers from hosting.md: HSTS, CSP (`default-src 'none'`; scripts, styles and images from the page itself; `connect-src` only the API, its WebSocket and the R2 endpoint; no framing), `Permissions-Policy: camera=(self)` (microphone, location and payment off), `Referrer-Policy: no-referrer`, `nosniff`, `X-Frame-Options: DENY`, `Cross-Origin-Opener-Policy: same-origin`.
+Text, CSS, JavaScript, JSON and SVG answers are gzipped (`gzip on` in the server block).
+
+Every answer carries the headers from hosting.md: HSTS, CSP (`default-src 'none'`; scripts and styles from the page itself, images from the page, `data:` and `blob:`; `base-uri 'self'` for Angular's `<base href="/">`; `manifest-src 'self'`; `connect-src` only the API, its WebSocket and the R2 endpoint; no framing), `Permissions-Policy: camera=(self)` (microphone, location and payment off), `Referrer-Policy: no-referrer`, `nosniff`, `X-Frame-Options: DENY`, `Cross-Origin-Opener-Policy: same-origin`.
 
 Checked in W7 (2026-11-19) with the config in an `nginx:stable` container: `nginx -t` passes, every row above answers as listed, and a build loaded in headless Chrome runs under the CSP and renders its screens (a claim to an address outside `connect-src` is blocked).
+
+Checked again for the Angular build (2026-12-27) the same way: `nginx -t` passes and every row above answers as listed, with the headers on every answer, 404s included. Not yet loaded in a browser under the CSP.
 
 ## App link files
 

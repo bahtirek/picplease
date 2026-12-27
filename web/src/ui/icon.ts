@@ -25,7 +25,8 @@ export type IconName =
   | 'clock'
   | 'download'
   | 'image'
-  | 'pause';
+  | 'pause'
+  | 'external';
 
 @Component({
   selector: 'pic-icon',
@@ -145,6 +146,11 @@ export type IconName =
         @case ('pause') {
           <svg:circle cx="12" cy="12" r="9" />
           <svg:path d="M10 9v6M14 9v6" />
+        }
+        @case ('external') {
+          <svg:path
+            d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"
+          />
         }
       }
     </svg>

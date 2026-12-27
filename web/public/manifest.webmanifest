@@ -1,0 +1,14 @@
+{
+  "name": "PicPlease",
+  "short_name": "PicPlease",
+  "start_url": "/ask",
+  "display": "browser",
+  "prefer_related_applications": false,
+  "related_applications": [
+    {
+      "platform": "play",
+      "id": "app.picplease",
+      "url": "https://play.google.com/store/apps/details?id=app.picplease"
+    }
+  ]
+}

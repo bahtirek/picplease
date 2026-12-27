@@ -36,6 +36,10 @@ export interface TravelerContext {
   /** Null hides the link. */
   readonly appStoreUrl: string | null;
   readonly playStoreUrl: string | null;
+  /** True once Chrome reports the Android app installed: Home offers "Open the app". */
+  readonly appInstalled: Signal<boolean>;
+  /** The intent:// link that opens /ask in the Android app. */
+  readonly openAppUrl: string;
   now(): number;
 }
 

@@ -140,6 +140,10 @@ export const travelerText = {
     getApp: 'Get the app for auto-save to Photos',
     appStore: 'App Store',
     googlePlay: 'Google Play',
+    /** Android with the app installed (traveler-state-open-app). */
+    appInstalled: 'PicPlease is on this phone.',
+    appInstalledBody: ' Photos save straight to your gallery.',
+    openApp: 'Open the app',
   },
 
   createFailed: {
