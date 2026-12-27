@@ -54,7 +54,7 @@ See docs/open-items.md.
 ## Next
 Build: requester Stop no longer deletes photos (owner decision 2026-11-26, found on a slow network: the helper finished, the traveler stopped before downloads arrived, and Stop deleted the photos). Backend slice 10 is done; the owner deploys it (`npm run deploy`, applies migration 007) before the app slices are checked against production. Mobile milestone 9 is complete (2026-11-28): backend slice 10 is live (8ac3f2f), checked on a OnePlus 8T and the iOS simulator against production.
 
-Web, next (owner decision 2026-12-24): Angular for both flows, traveler page at `/ask`, the native apps open on `/ask`. Plan and slices A1 to A6, N1, N2 in docs/web/plan.md. A1 to A5b are done (both flows are complete on Angular; neither is deployable until A6); the drafted traveler rows in docs/mobile/ui-wording.md wait for owner approval; next A6 (hosting, CSP, manifest, Smart App Banner, deploy script, real-device check).
+Web, next (owner decision 2026-12-24): Angular for both flows, traveler page at `/ask`, the native apps open on `/ask`. Plan and slices A1 to A6, N1, N2 in docs/web/plan.md. A1 to A5b are done (both flows are complete on Angular; neither is deployable until A6); the drafted web traveler rows in docs/mobile/ui-wording.md are owner approved (2026-12-26; the native apps' proposed rows are unchanged); next A6 (hosting, CSP, manifest, Smart App Banner, deploy script, real-device check).
 
 Checks (owner):
 - Requester stop (milestone 9) on a real iPhone, when convenient: Stop on a slow network, the photos still land.

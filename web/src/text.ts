@@ -185,7 +185,7 @@ export const travelerText = {
     title: (n: number) => (n === 1 ? '1 photo received' : `${String(n)} photos received`),
     taking: 'Still taking photos…',
     reconnecting: 'Reconnecting… new photos will catch up',
-    /** Drafted (owner to approve): after Stop, until the session closes. */
+    /** Not in the design (owner approved 2026-12-26): after Stop, until the session closes. */
     stopped: 'Session stopped',
     notSavedChip: (saved: number, unsaved: number) =>
       `${String(saved)} saved · ${String(unsaved)} not saved yet`,
@@ -194,7 +194,7 @@ export const travelerText = {
     /** iPhone and iPad share sheet. */
     hintSaveImagesBefore: 'In the next menu, tap ',
     hintSaveImages: 'Save Images',
-    /** Drafted (owner to approve): another share sheet (Android), and the download fallback. */
+    /** Not in the design (owner approved 2026-12-26): another share sheet (Android), and the download fallback. */
     hintShare: 'In the next menu, choose where to save them.',
     hintDownload: 'The photos download to your phone.',
     saveAll: 'Save all to Photos',
@@ -205,7 +205,7 @@ export const travelerText = {
       ready: (n: number) => `Photo ${String(n)}`,
       notSaved: (n: number) => `Photo ${String(n)}, not saved yet`,
       saved: (n: number) => `Photo ${String(n)}, saved`,
-      /** Drafted (owner to approve): Save on one photo (screen readers; the tile is the button). */
+      /** Not in the design (owner approved 2026-12-26): Save on one photo (screen readers; the tile is the button). */
       save: (n: number) => `Save photo ${String(n)}`,
     },
   },
