@@ -1,5 +1,5 @@
 /**
- * fetch wrappers for the helper calls (docs/web/api-usage.md). The token always travels in the
+ * fetch wrappers for the helper and requester calls (docs/web/api-usage.md, docs/web/plan.md). The token always travels in the
  * Authorization header, never in a URL. Nothing here logs.
  */
 
@@ -56,11 +56,40 @@ export interface UploadTarget {
   expiresAt: string;
 }
 
-export type SessionState = 'pending' | 'claimed' | 'finished' | 'revoked' | 'expired' | 'closed';
+export type SessionState =
+  'pending' | 'claimed' | 'finished' | 'stopped' | 'revoked' | 'expired' | 'closed';
 
 export interface SessionStatus {
   sessionId: string;
   state: SessionState;
+}
+
+/** `POST /sessions`. `requesterToken` is a secret: sessionStorage only, never logged. */
+export interface CreatedSession {
+  sessionId: string;
+  qrPngBase64: string;
+  requesterToken: string;
+  expiresAt: string;
+}
+
+export interface PendingPhoto {
+  photoId: string;
+  uploadedAt: string;
+}
+
+/** `GET /sessions/:id/photos`: confirmed photos not acknowledged yet, oldest first. */
+export interface PendingPhotos {
+  state: SessionState;
+  photos: PendingPhoto[];
+  /** Photos the helper is still uploading (URL issued, not confirmed); 0 when left out. */
+  uploading: number;
+}
+
+/** `GET /photos/:id/download`: a signed GET URL. */
+export interface DownloadTarget {
+  photoId: string;
+  url: string;
+  expiresAt: string;
 }
 
 export type FetchLike = (input: string, init: RequestInit) => Promise<Response>;
@@ -71,10 +100,11 @@ export interface ApiClientOptions {
   timeoutMs?: number;
 }
 
-const STATES: readonly SessionState[] = [
+export const SESSION_STATES: readonly SessionState[] = [
   'pending',
   'claimed',
   'finished',
+  'stopped',
   'revoked',
   'expired',
   'closed',
@@ -157,16 +187,91 @@ export class ApiClient {
     return readStatus(await this.request(`/sessions/${seg(sessionId)}/resume`, token, {}));
   }
 
-  private async request(path: string, token: string | null, payload: object): Promise<unknown> {
-    const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+  // Requester
+
+  /** Open, rate limited. Not retried here: a lost answer leaves a session nobody uses. */
+  async createSession(): Promise<CreatedSession> {
+    const body = await this.request('/sessions', null, {});
+    if (
+      !isRecord(body) ||
+      typeof body.sessionId !== 'string' ||
+      typeof body.qrPngBase64 !== 'string' ||
+      typeof body.requesterToken !== 'string' ||
+      body.requesterToken === '' ||
+      typeof body.expiresAt !== 'string'
+    ) {
+      throw badResponse();
+    }
+    return {
+      sessionId: body.sessionId,
+      qrPngBase64: body.qrPngBase64,
+      requesterToken: body.requesterToken,
+      expiresAt: body.expiresAt,
+    };
+  }
+
+  async status(sessionId: string, token: string): Promise<SessionStatus> {
+    return readStatus(await this.request(`/sessions/${seg(sessionId)}`, token));
+  }
+
+  /** The helper can send no more; photos already uploaded are still delivered. */
+  async stop(sessionId: string, token: string): Promise<SessionStatus> {
+    return readStatus(await this.request(`/sessions/${seg(sessionId)}/stop`, token, {}));
+  }
+
+  async revoke(sessionId: string, token: string): Promise<SessionStatus> {
+    return readStatus(await this.request(`/sessions/${seg(sessionId)}/revoke`, token, {}));
+  }
+
+  async pendingPhotos(sessionId: string, token: string): Promise<PendingPhotos> {
+    const body = await this.request(`/sessions/${seg(sessionId)}/photos`, token);
+    const state = isRecord(body) ? SESSION_STATES.find((s) => s === body.state) : undefined;
+    if (!isRecord(body) || !state || !Array.isArray(body.photos)) throw badResponse();
+    return {
+      state,
+      photos: readPendingList(body.photos),
+      uploading:
+        typeof body.uploading === 'number' && Number.isInteger(body.uploading) && body.uploading > 0
+          ? body.uploading
+          : 0,
+    };
+  }
+
+  async downloadUrl(photoId: string, token: string): Promise<DownloadTarget> {
+    const body = await this.request(`/photos/${seg(photoId)}/download`, token);
+    if (
+      !isRecord(body) ||
+      typeof body.photoId !== 'string' ||
+      typeof body.url !== 'string' ||
+      typeof body.expiresAt !== 'string'
+    ) {
+      throw badResponse();
+    }
+    return { photoId: body.photoId, url: body.url, expiresAt: body.expiresAt };
+  }
+
+  /** Safe to repeat. SESSION_GONE counts as done: the window closed after the photo was saved. */
+  async ack(photoId: string, token: string): Promise<void> {
+    try {
+      await this.request(`/photos/${seg(photoId)}/ack`, token, {});
+    } catch (error) {
+      if (error instanceof ApiError && error.code === 'SESSION_GONE') return;
+      throw error;
+    }
+  }
+
+  /** No payload means GET. */
+  private async request(path: string, token: string | null, payload?: object): Promise<unknown> {
+    const headers: Record<string, string> = {};
+    if (payload !== undefined) headers['Content-Type'] = 'application/json';
     if (token !== null) headers.Authorization = `Bearer ${token}`;
 
     let response: Response;
     try {
       response = await this.fetchFn(this.baseUrl + path, {
-        method: 'POST',
+        method: payload === undefined ? 'GET' : 'POST',
         headers,
-        body: JSON.stringify(payload),
+        ...(payload === undefined ? {} : { body: JSON.stringify(payload) }),
         credentials: 'omit',
         referrerPolicy: 'no-referrer',
         signal: AbortSignal.timeout(this.timeoutMs),
@@ -197,9 +302,24 @@ function badResponse(): ApiError {
 
 function readStatus(body: unknown): SessionStatus {
   if (!isRecord(body) || typeof body.sessionId !== 'string') throw badResponse();
-  const state = STATES.find((s) => s === body.state);
+  const state = SESSION_STATES.find((s) => s === body.state);
   if (!state) throw badResponse();
   return { sessionId: body.sessionId, state };
+}
+
+/** Entries without an id are dropped. */
+export function readPendingList(raw: unknown): PendingPhoto[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.flatMap((item: unknown) =>
+    isRecord(item) && typeof item.photoId === 'string' && item.photoId !== ''
+      ? [
+          {
+            photoId: item.photoId,
+            uploadedAt: typeof item.uploadedAt === 'string' ? item.uploadedAt : '',
+          },
+        ]
+      : [],
+  );
 }
 
 function readLimits(raw: unknown): Limits {

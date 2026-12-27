@@ -33,10 +33,17 @@ export const CLOSE_UNAUTHORIZED = 4401;
 export const CLOSE_GONE = 4410;
 const BACKOFF_MS = [1000, 2000, 4000, 8000, 16_000, 30_000] as const;
 
+/** The reconnect delay before jitter, for other retries that follow the same backoff. */
+export function backoffMs(attempt: number): number {
+  return BACKOFF_MS[Math.min(Math.max(attempt, 0), BACKOFF_MS.length - 1)] ?? 30_000;
+}
+
 export class Realtime {
   private socket: SocketLike | null = null;
   private stopped = false;
   private attempt = 0;
+  /** Bumped to abandon a reconnect that is sleeping. */
+  private generation = 0;
   private readonly createSocket: (url: string) => SocketLike;
   private readonly sleep: (ms: number) => Promise<void>;
   private readonly jitter: () => number;
@@ -49,11 +56,20 @@ export class Realtime {
 
   start(): void {
     this.stopped = false;
+    this.generation += 1;
+    this.connect();
+  }
+
+  /** Back on the page: if the socket dropped and a reconnect is waiting, connect at once. */
+  reconnectNow(): void {
+    if (this.stopped || this.socket) return;
+    this.generation += 1;
     this.connect();
   }
 
   stop(): void {
     this.stopped = true;
+    this.generation += 1;
     const socket = this.socket;
     this.socket = null;
     if (socket) {
@@ -93,9 +109,11 @@ export class Realtime {
 
   private async reconnect(): Promise<void> {
     if (this.stopped) return;
-    const base = BACKOFF_MS[Math.min(this.attempt, BACKOFF_MS.length - 1)] ?? 30_000;
+    const generation = ++this.generation;
+    const base = backoffMs(this.attempt);
     this.attempt += 1;
     await this.sleep(Math.round(base * this.jitter()));
+    if (generation !== this.generation) return;
     this.connect();
   }
 

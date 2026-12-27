@@ -12,7 +12,7 @@ Read docs/web/plan.md first (the move to Angular, slices A1 to A6). web/ was cre
 - Fonts: system font stack only. No inline styles, not even in SVGs (classes in global SCSS).
 - Tokens in sessionStorage only, never in a URL. Never log tokens or secrets. Remove the secret from the address bar before the helper flow loads.
 - Only wording from docs/mobile/ui-wording.md, kept in `src/text.ts` (the helper rows are the design's texts, decision 13).
-- Modules: `src/core/` (shared, no Angular) and `src/helper/` (plain TypeScript modules; components in `src/helper/screens/`, reaching state and actions only through `screens/context.ts`); layout in docs/web/modules.md, states in docs/web/flow-and-states.md.
+- Modules: `src/core/` (shared, no Angular) and `src/helper/` (plain TypeScript modules; components in `src/helper/screens/`, reaching state and actions only through `screens/context.ts`); layout in docs/web/modules.md, states in docs/web/flow-and-states.md. `src/traveler/` (A3 on): `tokenStore`, `photoLedger`, `realtime`, `requesterStore` (states in docs/web/plan.md "Traveler flow"); the photo work plugs in through the store's `Receiver` interface (A5).
 - Theme: mint fixed in index.html (decision 14), colours only from the `--pp-*` variables in `src/styles/_themes.scss`; illustration colours as `f-*` / `s-*` classes.
 - Config comes from `src/environments/` (`environment.ts` production, `environment.development.ts` for `ng serve`). Values are public.
 - Never push. Commit at the end of every slice (owner decision 2026-11-19).

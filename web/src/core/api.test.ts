@@ -161,3 +161,118 @@ describe('api calls', () => {
     }
   });
 });
+
+describe('requester calls', () => {
+  const RTOKEN = `${ID}.requesterPart_xyz`;
+  const CREATED = {
+    sessionId: ID,
+    link: `https://picplease.app/s/${ID}#secret`,
+    qrPngBase64: 'iVBORw0KGgo=',
+    requesterToken: RTOKEN,
+    expiresAt: '2026-12-26T10:05:00.000Z',
+    limits: {},
+  };
+
+  it('createSession posts with no token and keeps only what the page needs', async () => {
+    const fetch = fakeFetch({ status: 201, body: CREATED });
+    const created = await new ApiClient({ baseUrl: BASE, fetch }).createSession();
+    expect(created).toEqual({
+      sessionId: ID,
+      qrPngBase64: CREATED.qrPngBase64,
+      requesterToken: RTOKEN,
+      expiresAt: CREATED.expiresAt,
+    });
+    expect(fetch.calls[0]?.url).toBe(`${BASE}/sessions`);
+    expect(fetch.calls[0]?.init.method).toBe('POST');
+    expect(fetch.calls[0]?.headers.Authorization).toBeUndefined();
+  });
+
+  it('createSession without a token is INTERNAL_ERROR', async () => {
+    const fetch = fakeFetch({ status: 201, body: { ...CREATED, requesterToken: '' } });
+    const api = new ApiClient({ baseUrl: BASE, fetch });
+    expect((await caught(api.createSession())).code).toBe('INTERNAL_ERROR');
+  });
+
+  it('status, stop and revoke hit their routes and read stopped', async () => {
+    const fetch = fakeFetch(
+      { status: 200, body: { sessionId: ID, state: 'pending' } },
+      { status: 200, body: { sessionId: ID, state: 'stopped' } },
+      { status: 200, body: { sessionId: ID, state: 'revoked' } },
+    );
+    const api = new ApiClient({ baseUrl: BASE, fetch });
+    expect((await api.status(ID, RTOKEN)).state).toBe('pending');
+    expect((await api.stop(ID, RTOKEN)).state).toBe('stopped');
+    expect((await api.revoke(ID, RTOKEN)).state).toBe('revoked');
+    expect(fetch.calls.map((c) => [c.init.method, c.url])).toEqual([
+      ['GET', `${BASE}/sessions/${ID}`],
+      ['POST', `${BASE}/sessions/${ID}/stop`],
+      ['POST', `${BASE}/sessions/${ID}/revoke`],
+    ]);
+    expect(fetch.calls[0]?.init.body).toBeUndefined();
+    expect(fetch.calls[0]?.headers['Content-Type']).toBeUndefined();
+  });
+
+  it('pendingPhotos reads the list and the uploading count (0 when left out)', async () => {
+    const fetch = fakeFetch(
+      {
+        status: 200,
+        body: {
+          state: 'claimed',
+          photos: [{ photoId: PHOTO, sizeBytes: 10, uploadedAt: 'x' }, { nope: 1 }],
+          uploading: 2,
+        },
+      },
+      { status: 200, body: { state: 'stopped', photos: [] } },
+    );
+    const api = new ApiClient({ baseUrl: BASE, fetch });
+    expect(await api.pendingPhotos(ID, RTOKEN)).toEqual({
+      state: 'claimed',
+      photos: [{ photoId: PHOTO, uploadedAt: 'x' }],
+      uploading: 2,
+    });
+    expect((await api.pendingPhotos(ID, RTOKEN)).uploading).toBe(0);
+    expect(fetch.calls[0]?.url).toBe(`${BASE}/sessions/${ID}/photos`);
+    expect(fetch.calls[0]?.init.method).toBe('GET');
+  });
+
+  it('downloadUrl and ack hit their routes; ack treats SESSION_GONE as done', async () => {
+    const fetch = fakeFetch(
+      { status: 200, body: { photoId: PHOTO, url: 'https://r2.example/get', expiresAt: 'x' } },
+      { status: 200, body: {} },
+      { status: 410, body: { code: 'SESSION_GONE', message: 'm' } },
+      { status: 404, body: { code: 'NOT_FOUND', message: 'm' } },
+    );
+    const api = new ApiClient({ baseUrl: BASE, fetch });
+    expect(await api.downloadUrl(PHOTO, RTOKEN)).toEqual({
+      photoId: PHOTO,
+      url: 'https://r2.example/get',
+      expiresAt: 'x',
+    });
+    await api.ack(PHOTO, RTOKEN);
+    await api.ack(PHOTO, RTOKEN);
+    expect((await caught(api.ack(PHOTO, RTOKEN))).code).toBe('NOT_FOUND');
+    expect(fetch.calls.map((c) => c.url)).toEqual([
+      `${BASE}/photos/${PHOTO}/download`,
+      `${BASE}/photos/${PHOTO}/ack`,
+      `${BASE}/photos/${PHOTO}/ack`,
+      `${BASE}/photos/${PHOTO}/ack`,
+    ]);
+  });
+
+  it('never puts the requester token in a URL or a body (test 9)', async () => {
+    const fetch = fakeFetch({ status: 200, body: { sessionId: ID, state: 'claimed', photos: [] } });
+    const api = new ApiClient({ baseUrl: BASE, fetch });
+    await api.status(ID, RTOKEN);
+    await api.stop(ID, RTOKEN);
+    await api.revoke(ID, RTOKEN);
+    await api.pendingPhotos(ID, RTOKEN);
+    await api.downloadUrl(PHOTO, RTOKEN).catch(() => undefined);
+    await api.ack(PHOTO, RTOKEN);
+    expect(fetch.calls).toHaveLength(6);
+    for (const call of fetch.calls) {
+      expect(call.url).not.toContain('requesterPart');
+      expect(call.headers.Authorization).toBe(`Bearer ${RTOKEN}`);
+      expect(JSON.stringify(call.body ?? null)).not.toContain('requesterPart');
+    }
+  });
+});

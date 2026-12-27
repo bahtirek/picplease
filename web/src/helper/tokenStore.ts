@@ -4,6 +4,9 @@
  * in memory and a reload ends the session for this tab.
  */
 import { DEFAULT_LIMITS, type Limits } from '../core/api';
+import { tabStorage, type StorageLike } from '../core/storage';
+
+export type { StorageLike };
 
 export interface StoredSession {
   sessionId: string;
@@ -11,26 +14,12 @@ export interface StoredSession {
   limits: Limits;
 }
 
-export interface StorageLike {
-  getItem(key: string): string | null;
-  setItem(key: string, value: string): void;
-  removeItem(key: string): void;
-}
-
 const PREFIX = 'picplease.helper.';
 /** Photos sent in this tab, so the count and the Session ended text survive a reload. */
 const SENT_PREFIX = 'picplease.sent.';
 
-function defaultStorage(): StorageLike | null {
-  try {
-    return globalThis.sessionStorage;
-  } catch {
-    return null;
-  }
-}
-
 export class TokenStore {
-  constructor(private readonly storage: StorageLike | null = defaultStorage()) {}
+  constructor(private readonly storage: StorageLike | null = tabStorage()) {}
 
   save(session: StoredSession): boolean {
     try {
