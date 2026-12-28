@@ -14,7 +14,7 @@ import { PartyScene } from './scenes';
   template: `
     <pic-party-scene class="pp-party-art" />
     <div class="pp-party">
-      <pic-brand class="pp-brand--light" />
+      <pic-brand />
       <div class="pp-party__hero" role="status" aria-live="polite">
         <div class="pp-party__badge pp-pop" aria-hidden="true">
           <pic-icon name="check" [size]="44" [stroke]="2.6" />

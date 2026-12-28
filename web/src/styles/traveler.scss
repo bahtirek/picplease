@@ -14,15 +14,9 @@
 }
 
 .pp-brand--large {
-  gap: 10px;
-  .pp-brand__tile {
-    width: 36px;
-    height: 36px;
-    border-radius: 12px;
-    svg {
-      width: 20px;
-      height: 20px;
-    }
+  .pp-brand__logo {
+    width: 30px;
+    height: 40px;
   }
   .pp-brand__name {
     font-size: 22px;

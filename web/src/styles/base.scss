@@ -305,23 +305,25 @@ button {
   align-items: center;
   gap: 8px;
   height: 44px;
-  &__tile {
-    width: 28px;
-    height: 28px;
-    border-radius: 9px;
-    background: var(--pp-accent);
-    color: var(--pp-on-accent);
-    display: flex;
-    align-items: center;
-    justify-content: center;
+  &__logo {
+    width: 24px;
+    height: 32px;
+    flex: none;
+  }
+  &__shadow {
+    fill: var(--pp-logo-shadow);
+  }
+  &__aperture {
+    fill: var(--pp-white);
+  }
+  &__pin {
+    fill: var(--pp-logo-pin);
   }
   &__name {
+    position: relative;
+    top: -2px;
     font: 800 18px/1 var(--pp-font-display);
     letter-spacing: -0.4px;
-  }
-  &--light .pp-brand__tile {
-    background: var(--pp-white);
-    color: var(--pp-ink);
   }
 }
 
