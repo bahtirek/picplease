@@ -38,13 +38,14 @@ Rollback: `npm run deploy -- rollback` (the release before the current one) or `
 
 | Path | Answer |
 |---|---|
+| `/` (exactly) | 302 to `/ask` (not cached by browsers, so a landing page can replace it) |
 | `/s/<anything>` | `index.html`, `no-cache` (helper flow) |
 | `/ask` (exactly; a query string is fine, `/ask/` is 404) | `index.html`, `no-cache` (traveler flow) |
 | `/<name>-<8-character hash>.js` or `.css` at the top level | Angular's hashed bundles, cached a year, immutable. Matched by a regex location: a bundle with another hash length, or a file in a subfolder such as `media/`, would be 404 |
 | `/.well-known/apple-app-site-association`, `/.well-known/assetlinks.json` | `application/json`, cached an hour, no redirect |
 | `/manifest.webmanifest` | `application/manifest+json`, cached an hour: `related_applications` names the Play app, so Chrome can tell `/ask` whether it is installed ("Open the app") |
 | `/version.json` | the live commit, `no-store` |
-| anything else, including `/`, `/index.html` and `3rdpartylicenses.txt` | 404 (there is no landing page yet) |
+| anything else, including `/index.html` and `3rdpartylicenses.txt` | 404 |
 
 Text, CSS, JavaScript, JSON and SVG answers are gzipped (`gzip on` in the server block).
 
