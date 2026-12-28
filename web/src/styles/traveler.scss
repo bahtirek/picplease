@@ -259,6 +259,11 @@
     color: var(--pp-ink);
     opacity: 0.12;
     filter: blur(1.5px);
+    svg {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
   }
 }
 

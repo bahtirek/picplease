@@ -420,6 +420,10 @@ button {
     opacity: 0.35;
     cursor: default;
   }
+  // Busy (Creating…) stays nearly solid (traveler-state-creating).
+  &:disabled[aria-busy='true'] {
+    opacity: 0.85;
+  }
 }
 
 .pp-btn-outline {

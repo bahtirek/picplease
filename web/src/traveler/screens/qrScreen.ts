@@ -21,6 +21,10 @@ import { formatLeft, isAnnounced, secondsLeft } from '../countdown';
 import { TRAVELER } from './context';
 import { BeachScene } from './scenes';
 
+/** The faded code on Nobody scanned: the design's 25 × 25 pattern (no real link in it). */
+const EXPIRED_PATTERN =
+  'M0 0h7v1h-7zM12 0h1v1h-1zM18 0h7v1h-7zM0 1h1v1h-1zM6 1h1v1h-1zM8 1h2v1h-2zM12 1h1v1h-1zM15 1h1v1h-1zM18 1h1v1h-1zM24 1h1v1h-1zM0 2h1v1h-1zM2 2h3v1h-3zM6 2h1v1h-1zM14 2h2v1h-2zM18 2h1v1h-1zM20 2h3v1h-3zM24 2h1v1h-1zM0 3h1v1h-1zM2 3h3v1h-3zM6 3h1v1h-1zM8 3h1v1h-1zM11 3h1v1h-1zM13 3h4v1h-4zM18 3h1v1h-1zM20 3h3v1h-3zM24 3h1v1h-1zM0 4h1v1h-1zM2 4h3v1h-3zM6 4h1v1h-1zM8 4h2v1h-2zM11 4h3v1h-3zM18 4h1v1h-1zM20 4h3v1h-3zM24 4h1v1h-1zM0 5h1v1h-1zM6 5h1v1h-1zM11 5h2v1h-2zM18 5h1v1h-1zM24 5h1v1h-1zM0 6h7v1h-7zM8 6h1v1h-1zM11 6h1v1h-1zM13 6h1v1h-1zM18 6h7v1h-7zM9 7h1v1h-1zM14 7h1v1h-1zM16 7h1v1h-1zM0 8h2v1h-2zM4 8h2v1h-2zM7 8h1v1h-1zM9 8h2v1h-2zM12 8h6v1h-6zM20 8h1v1h-1zM24 8h1v1h-1zM1 9h1v1h-1zM4 9h1v1h-1zM7 9h1v1h-1zM11 9h1v1h-1zM13 9h4v1h-4zM20 9h1v1h-1zM22 9h1v1h-1zM0 10h1v1h-1zM3 10h2v1h-2zM6 10h5v1h-5zM13 10h2v1h-2zM16 10h4v1h-4zM21 10h3v1h-3zM2 11h2v1h-2zM7 11h4v1h-4zM13 11h2v1h-2zM17 11h3v1h-3zM23 11h1v1h-1zM0 12h1v1h-1zM2 12h3v1h-3zM7 12h4v1h-4zM12 12h2v1h-2zM15 12h1v1h-1zM22 12h1v1h-1zM24 12h1v1h-1zM1 13h1v1h-1zM4 13h1v1h-1zM7 13h1v1h-1zM11 13h1v1h-1zM14 13h5v1h-5zM20 13h1v1h-1zM24 13h1v1h-1zM1 14h1v1h-1zM3 14h1v1h-1zM6 14h1v1h-1zM11 14h2v1h-2zM15 14h10v1h-10zM0 15h1v1h-1zM3 15h3v1h-3zM7 15h1v1h-1zM9 15h1v1h-1zM13 15h3v1h-3zM23 15h1v1h-1zM0 16h1v1h-1zM3 16h1v1h-1zM5 16h1v1h-1zM8 16h2v1h-2zM12 16h1v1h-1zM14 16h3v1h-3zM19 16h1v1h-1zM21 16h1v1h-1zM24 16h1v1h-1zM11 17h2v1h-2zM14 17h3v1h-3zM20 17h1v1h-1zM22 17h1v1h-1zM24 17h1v1h-1zM0 18h7v1h-7zM10 18h1v1h-1zM13 18h2v1h-2zM17 18h4v1h-4zM22 18h2v1h-2zM0 19h1v1h-1zM6 19h1v1h-1zM9 19h2v1h-2zM12 19h2v1h-2zM15 19h4v1h-4zM20 19h2v1h-2zM0 20h1v1h-1zM2 20h3v1h-3zM6 20h1v1h-1zM8 20h1v1h-1zM10 20h1v1h-1zM15 20h1v1h-1zM17 20h1v1h-1zM21 20h1v1h-1zM23 20h1v1h-1zM0 21h1v1h-1zM2 21h3v1h-3zM6 21h1v1h-1zM8 21h4v1h-4zM18 21h1v1h-1zM20 21h2v1h-2zM23 21h2v1h-2zM0 22h1v1h-1zM2 22h3v1h-3zM6 22h1v1h-1zM9 22h1v1h-1zM12 22h3v1h-3zM16 22h2v1h-2zM19 22h4v1h-4zM0 23h1v1h-1zM6 23h1v1h-1zM10 23h1v1h-1zM15 23h3v1h-3zM24 23h1v1h-1zM0 24h7v1h-7zM9 24h3v1h-3zM13 24h1v1h-1zM15 24h2v1h-2zM18 24h5v1h-5z';
+
 @Component({
   selector: 'pic-qr-screen',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -51,7 +55,9 @@ import { BeachScene } from './scenes';
         <p class="pp-lead pp-lead--accent">{{ text.nobodyScanned.body }}</p>
         <div class="pp-qr-card">
           <div class="pp-qr pp-qr--expired" aria-hidden="true">
-            <pic-icon name="qr" [size]="200" [stroke]="1.6" />
+            <svg viewBox="0 0 25 25" shape-rendering="crispEdges">
+              <path fill="currentColor" [attr.d]="expiredPattern" />
+            </svg>
           </div>
           <p class="pp-qr-status pp-qr-status--expired" role="status">
             <pic-icon name="clock" [size]="18" />
@@ -118,6 +124,7 @@ import { BeachScene } from './scenes';
 export class QrScreen {
   protected readonly ctx = inject(TRAVELER);
   protected readonly text = travelerText;
+  protected readonly expiredPattern = EXPIRED_PATTERN;
   protected readonly expired = computed(() => this.ctx.state().screen === 'nobodyScanned');
   protected readonly reconnecting = computed(() => this.ctx.state().reconnecting);
   protected readonly qrSrc = computed(() => {
