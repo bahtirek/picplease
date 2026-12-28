@@ -1,8 +1,16 @@
 // Traveler screens (designs/screens/traveler-*): values from the design files.
 
 // Home.
+// The art keeps its 390 × 360 shape: on wider screens it grows instead of losing its top (which
+// pulled the left balloon up into the logo). The notch inset adds sky on top, so the art moves
+// down with the header.
 .pp-scene--home {
-  height: 360px;
+  box-sizing: content-box;
+  height: auto;
+  min-height: 360px;
+  aspect-ratio: 390 / 360;
+  padding-top: env(safe-area-inset-top);
+  background: var(--pp-art-22);
 }
 
 .pp-brand--large {
