@@ -22,6 +22,17 @@ Files: `web/deploy/deploy.sh` (run as `npm run deploy` from `web/`), `nginx-web.
 
 The first `npm run deploy` then installs the first release.
 
+## When the Nginx files change (as root, by hand)
+
+`npm run deploy` copies only the build; it never touches Nginx. After a commit that changes `web/deploy/nginx-web-headers.conf` or `web/deploy/nginx-web.conf`, repeat steps 2 and 3 above on the VPS (for the server block, paste the whole file again, keeping the Certbot certificate lines), then `nginx -t && systemctl reload nginx`. Check from any machine:
+
+```
+curl -sI https://picplease.app/ask | grep -i content-security-policy
+curl -s -o /dev/null -w "%{http_code} %{content_type}\n" https://picplease.app/manifest.webmanifest
+```
+
+The CSP should match the snippet in the repo, and every row of "What is served" should answer as listed. A stale server copy fails quietly: on 2026-12-27 the live CSP had no `manifest-src` and `/manifest.webmanifest` returned 404, while the repo had both.
+
 ## Each deploy (owner's machine, from `web/`)
 
 ```
