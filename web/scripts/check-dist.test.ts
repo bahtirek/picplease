@@ -9,14 +9,16 @@ const check = checkDist as (dir: string) => string[];
 const GOOD_HTML =
   '<!doctype html><html><head><script type="module" crossorigin src="/assets/index-a.js"></script>' +
   '<link rel="stylesheet" href="/assets/index-a.css"><link rel="manifest" href="manifest.webmanifest">' +
+  '<link rel="icon" type="image/svg+xml" href="favicon.svg">' +
   '</head><body><main id="app"></main></body></html>';
 const AASA = JSON.stringify({
   applinks: {
     details: [{ appIDs: ['44NBW3DS2Q.app.picplease.ios'], components: [{ '/': '/s/*' }] }],
   },
 });
-/** A page with only the manifest link, so each case trips one rule. */
-const linked = (body: string) => `<link rel="manifest" href="manifest.webmanifest">${body}`;
+/** A page with only the manifest and icon links, so each case trips one rule. */
+const linked = (body: string) =>
+  `<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="favicon.svg">${body}`;
 const MANIFEST = JSON.stringify({
   related_applications: [{ platform: 'play', id: 'app.picplease' }],
 });
@@ -33,6 +35,7 @@ const complete = (overrides: Record<string, string> = {}) => ({
   '.well-known/apple-app-site-association': AASA,
   '.well-known/assetlinks.json': '[]',
   'manifest.webmanifest': MANIFEST,
+  'favicon.svg': '<svg xmlns="http://www.w3.org/2000/svg"></svg>',
   ...overrides,
 });
 
@@ -43,6 +46,16 @@ describe('dist check', () => {
 
   it('passes a build that fits the CSP and has the link files', () => {
     expect(check(dist(complete()))).toEqual([]);
+  });
+
+  it('wants the tab icon linked and present', () => {
+    expect(
+      check(dist(complete({ 'index.html': '<link rel="manifest" href="manifest.webmanifest">' }))),
+    ).toEqual(['index.html does not link favicon.svg']);
+    rmSync(dir, { recursive: true });
+    const files: Record<string, string> = complete();
+    delete files['favicon.svg'];
+    expect(check(dist(files))).toEqual(['favicon.svg is missing']);
   });
 
   it('refuses inline scripts, inline styles and other origins', () => {
@@ -70,6 +83,7 @@ describe('dist check', () => {
           'index.html': GOOD_HTML,
           '.well-known/apple-app-site-association': '{}',
           'manifest.webmanifest': MANIFEST,
+          'favicon.svg': '<svg xmlns="http://www.w3.org/2000/svg"></svg>',
         }),
       ),
     ).toEqual([

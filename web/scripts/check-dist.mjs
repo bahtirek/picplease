@@ -1,5 +1,5 @@
 // Checks the build output against the hosting rules (docs/web/hosting.md): no inline scripts or
-// styles (the CSP allows only 'self'), no external URLs in index.html, valid app link files, and a
+// styles (the CSP allows only 'self'), no external URLs in index.html, valid app link files, the tab icon, and a
 // manifest naming the Android app (Chrome's getInstalledRelatedApps for "Open the app").
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -30,7 +30,10 @@ export function checkDist(dir) {
       problems.push('index.html loads from another origin');
     if (!/<link\b[^>]*\brel="manifest"[^>]*\bhref="\/?manifest\.webmanifest"/i.test(html))
       problems.push('index.html does not link manifest.webmanifest');
+    if (!/<link\b[^>]*\brel="icon"[^>]*\bhref="\/?favicon\.svg"/i.test(html))
+      problems.push('index.html does not link favicon.svg');
   }
+  read('favicon.svg');
 
   const aasa = read('.well-known/apple-app-site-association');
   if (aasa !== null) {

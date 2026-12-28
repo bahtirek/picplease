@@ -55,6 +55,7 @@ Rollback: `npm run deploy -- rollback` (the release before the current one) or `
 | `/<name>-<8-character hash>.js` or `.css` at the top level | Angular's hashed bundles, cached a year, immutable. Matched by a regex location: a bundle with another hash length, or a file in a subfolder such as `media/`, would be 404 |
 | `/.well-known/apple-app-site-association`, `/.well-known/assetlinks.json` | `application/json`, cached an hour, no redirect |
 | `/manifest.webmanifest` | `application/manifest+json`, cached an hour: `related_applications` names the Play app, so Chrome can tell `/ask` whether it is installed ("Open the app") |
+| `/favicon.svg` | the tab icon (the pin logo without its shadow), `image/svg+xml`, cached a day |
 | `/version.json` | the live commit, `no-store` |
 | anything else, including `/index.html` and `3rdpartylicenses.txt` | 404 |
 
