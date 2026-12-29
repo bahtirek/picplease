@@ -188,6 +188,9 @@ export const travelerText = {
     done: 'Done',
     title: (n: number) => (n === 1 ? '1 photo received' : `${String(n)} photos received`),
     taking: 'Still taking photos…',
+    /** Not in the design (owner approved 2026-12-28): the helper finished, photos may be unsaved. */
+    helperDone: 'Your helper is done',
+    hintSaveToFinish: 'Save your photos to finish.',
     reconnecting: 'Reconnecting… new photos will catch up',
     /** Not in the design (owner approved 2026-12-26): after Stop, until the session closes. */
     stopped: 'Session stopped',

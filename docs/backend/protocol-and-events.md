@@ -16,7 +16,7 @@ Implementation notes (slice 6): `snapshot` data is `{ role, session, pendingPhot
 | `session.expired` | requester | nobody scanned in time |
 | `window.closed` | requester | delivery window closed, with the delivered count |
 | `session.ended` | helper | requester stopped or revoked |
-| `session.finished` | helper | finished by the idle rule or grace timer |
+| `session.finished` | both | the helper finished (Finish, the idle rule or the grace timer); the requester's window may stay open for delivery |
 
 Implementation notes (slice 7c): a message's data is the internal event's payload. `photo.ready` is `{ sessionId, photoId }`; `window.closed` is `{ sessionId, delivered }`. Each `pendingPhotos` item in the snapshot is `{ photoId, sizeBytes, uploadedAt }`, the same as `GET /sessions/:id/photos`.
 
@@ -32,7 +32,7 @@ Payloads carry IDs only (Postgres notifications are limited to about 8 KB). Publ
 | `session.claimed` | Realtime (to requester), Jobs: cancel the timer |
 | `session.finish-requested` | Jobs: start the grace timer |
 | `session.resumed` | Jobs: cancel the grace timer |
-| `session.finished` | Delivery: re-check window, Realtime (to helper) |
+| `session.finished` | Delivery: re-check window, Realtime (to both) |
 | `session.stopped` | Realtime (to helper, then close its socket with 4410), Delivery: re-check window |
 | `session.revoked` | Realtime (to helper), Delivery: delete undelivered photos |
 | `session.expired` | Realtime (to requester) |

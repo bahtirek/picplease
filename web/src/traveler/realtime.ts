@@ -1,6 +1,6 @@
 /**
  * The traveler's WebSocket messages (docs/web/plan.md "Realtime messages"): `snapshot` (with
- * `pendingPhotos`), `session.claimed`, `photo.ready`, `session.expired`, `window.closed`; close
+ * `pendingPhotos`), `session.claimed`, `photo.ready`, `session.expired`, `session.finished`, `window.closed`; close
  * 4401 or 4410 means the session is gone, any other close is `disconnected`. Malformed messages
  * are ignored.
  */
@@ -12,6 +12,8 @@ export type RequesterEvent =
   | { type: 'claimed' }
   | { type: 'photoReady'; photoId: string }
   | { type: 'expired' }
+  /** The helper finished: no more photos, the window stays open until they are saved. */
+  | { type: 'finished' }
   | { type: 'windowClosed' }
   | { type: 'gone' }
   /** The socket dropped and is reconnecting; the next snapshot means it is back. */
@@ -60,6 +62,8 @@ export function toEvent(type: string, data: unknown): RequesterEvent | null {
         : null;
     case 'session.expired':
       return { type: 'expired' };
+    case 'session.finished':
+      return { type: 'finished' };
     case 'window.closed':
       return { type: 'windowClosed' };
     default:

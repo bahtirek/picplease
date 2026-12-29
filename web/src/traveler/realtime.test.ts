@@ -65,6 +65,7 @@ describe('requester realtime', () => {
     send('photo.ready', { photoId: 'p2' });
     send('photo.ready', {});
     send('session.expired');
+    send('session.finished', { sessionId: 'abc' });
     send('window.closed', { delivered: 3 });
     send('session.ended');
     last().onmessage?.({ data: 'not json' });
@@ -73,6 +74,7 @@ describe('requester realtime', () => {
       { type: 'claimed' },
       { type: 'photoReady', photoId: 'p2' },
       { type: 'expired' },
+      { type: 'finished' },
       { type: 'windowClosed' },
     ]);
   });

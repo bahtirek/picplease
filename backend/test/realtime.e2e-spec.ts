@@ -301,6 +301,18 @@ describe('realtime (e2e)', () => {
     expect(helper.messages.map((m) => m.type)).toEqual(['snapshot', 'session.finished']);
   });
 
+  it('both get session.finished', async () => {
+    const s = await create();
+    const requester = await join(s.requesterToken);
+    const helperToken = await claim(s.sessionId, s.secret);
+    await requester.nth(2); // session.claimed
+    const helper = await join(helperToken);
+    await call('POST', `/sessions/${s.sessionId}/finish`, helperToken);
+    const expected = { type: 'session.finished', data: { sessionId: s.sessionId } };
+    expect(await requester.nth(3)).toEqual(expected);
+    expect(await helper.nth(2)).toEqual(expected);
+  });
+
   it('reconnect snapshot includes pending photos', async () => {
     const s = await create();
     await claim(s.sessionId, s.secret);

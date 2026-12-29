@@ -80,7 +80,7 @@ The same states as the mobile requester (docs/mobile/requester.md), with web dif
 - **Ledger and token**: the requester token and the current session id in sessionStorage (`picplease.requester.current`, `picplease.requester.<id>`, which also holds the QR until someone scans, decision 21, and a stop not answered yet); the ledger (`picplease.ledger.<id>`) keeps photo ids and their saved/acknowledged status only, no image bytes. After a reload the page restores the session, and photos not acknowledged are downloaded again (they are still pending on the server).
 - **Leaving with unsaved photos**: the browser's own "Leave page?" prompt (`beforeunload`) while any photo is not saved (proposed). Closing the tab ends the traveler's part: sessionStorage is gone, and the photos are deleted after 48 hours.
 - **Background**: no push on the web (the device endpoint takes `ios` or `android` only, and iPhone web push needs an installed web app), so the page is not registered. The socket stays open while hidden; when it drops, it reconnects on return, and the snapshot plus `GET /sessions/:id/photos` bring the photos sent meanwhile.
-- **Realtime messages**: `snapshot` (with `pendingPhotos`), `session.claimed`, `photo.ready`, `session.expired`, `window.closed`; close 4401 or 4410 means the session is gone.
+- **Realtime messages**: `snapshot` (with `pendingPhotos`), `session.claimed`, `photo.ready`, `session.expired`, `session.finished` (the helper is done; the window stays open until the photos are saved), `window.closed`; close 4401 or 4410 means the session is gone.
 
 ## Opening the native app
 - **Helper**: already works. The app claims `/s/*`, so scanning the code with the phone's camera opens the app when installed, and the web page otherwise.

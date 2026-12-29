@@ -28,7 +28,7 @@ import { NightScene } from './scenes';
 /** While "Photos are still arriving" is open, ask again this often (proposed). */
 export const STOP_SHEET_REFRESH_MS = 3000;
 
-type Chip = 'taking' | 'reconnecting' | 'notSaved' | 'stopped' | 'allSaved' | null;
+type Chip = 'taking' | 'helperDone' | 'reconnecting' | 'notSaved' | 'stopped' | 'allSaved' | null;
 
 interface TileView {
   photoId: string;
@@ -69,6 +69,11 @@ interface TileView {
           <p class="pp-chip pp-chip--pending pp-chip--lead">
             <span class="pp-chip__dot" aria-hidden="true"></span>
             {{ text.receiving.taking }}
+          </p>
+        }
+        @case ('helperDone') {
+          <p class="pp-chip pp-chip--sending pp-chip--lead" role="status" aria-live="polite">
+            {{ text.receiving.helperDone }}
           </p>
         }
         @case ('reconnecting') {
@@ -181,6 +186,9 @@ interface TileView {
         }
         @case ('closed') {
           <p class="pp-hint">{{ text.summary.closed }}</p>
+        }
+        @case ('saveToFinish') {
+          <p class="pp-hint">{{ text.receiving.hintSaveToFinish }}</p>
         }
       }
       @if (showSave()) {
@@ -318,7 +326,7 @@ export class ReceivingScreen {
     if (this.ctx.state().reconnecting) return 'reconnecting';
     if (this.notSaved()) return 'notSaved';
     if (this.stopped()) return 'stopped';
-    return 'taking';
+    return this.ctx.state().helperFinished ? 'helperDone' : 'taking';
   });
 
   protected readonly hint = computed(() => {
@@ -326,6 +334,7 @@ export class ReceivingScreen {
     if (this.received() === 0) return 'connected';
     if (this.notSaved()) return 'notSaved';
     if (this.unsaved().length === 0 && !this.summary()) return this.stopped() ? null : 'connected';
+    if (!this.summary() && this.ctx.state().helperFinished) return 'saveToFinish';
     return this.ctx.saveMode;
   });
 

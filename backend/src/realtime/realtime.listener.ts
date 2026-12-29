@@ -6,8 +6,9 @@ import { RealtimeGateway, type ServerMessageType } from './realtime.gateway';
 
 interface Route {
   type: ServerMessageType;
-  to: SessionRole;
-  /** Close that role's sockets with this code after sending the message. */
+  /** One role, or both (each gets the same message). */
+  to: SessionRole | 'both';
+  /** Close the `to` role's sockets with this code after sending the message. */
   close?: number;
 }
 
@@ -21,7 +22,8 @@ export const SESSION_EVENT_ROUTES: Partial<Record<EventName, Route>> = {
   'session.revoked': { type: 'session.ended', to: 'helper' },
   // The requester stopped: the helper is told and its socket closed; the requester stays.
   'session.stopped': { type: 'session.ended', to: 'helper', close: WS_CLOSE.SESSION_GONE },
-  'session.finished': { type: 'session.finished', to: 'helper' },
+  // The helper can send no more: the requester's page says so; the window may still be open.
+  'session.finished': { type: 'session.finished', to: 'both' },
   'photo.uploaded': { type: 'photo.ready', to: 'requester' },
   'delivery.window-closed': { type: 'window.closed', to: 'requester' },
 };
@@ -41,9 +43,11 @@ export class RealtimeListener implements OnModuleInit, OnModuleDestroy {
         this.bus.subscribe(name, (payload) => {
           const { sessionId } = payload;
           if (typeof sessionId !== 'string') return;
-          this.gateway.emitToSession(sessionId, route.type, { ...payload }, route.to);
-          if (route.close !== undefined)
-            this.gateway.closeSession(sessionId, route.to, route.close);
+          const roles: SessionRole[] = route.to === 'both' ? ['requester', 'helper'] : [route.to];
+          for (const role of roles) {
+            this.gateway.emitToSession(sessionId, route.type, { ...payload }, role);
+            if (route.close !== undefined) this.gateway.closeSession(sessionId, role, route.close);
+          }
         }),
       );
     }

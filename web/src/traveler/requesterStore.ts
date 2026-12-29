@@ -38,6 +38,8 @@ export interface TravelerState {
   received: number;
   /** The socket dropped and has not had a snapshot since. */
   reconnecting: boolean;
+  /** The helper finished (event or snapshot): no more photos come, saving still open. */
+  helperFinished: boolean;
 }
 
 export const INITIAL_TRAVELER_STATE: TravelerState = {
@@ -47,6 +49,7 @@ export const INITIAL_TRAVELER_STATE: TravelerState = {
   createError: null,
   received: 0,
   reconnecting: false,
+  helperFinished: false,
 };
 
 /** The photo side of a session (A5): download, decode check, Save, ack, ledger. */
@@ -244,6 +247,7 @@ export class RequesterStore {
         this.set({
           screen: state === 'stopped' || resend ? 'stopped' : 'claimed',
           sessionId: live.sessionId,
+          helperFinished: state === 'finished',
         });
         this.connect(live);
         if (resend) await this.sendStop(live, 0);
@@ -277,6 +281,10 @@ export class RequesterStore {
       case 'expired':
         if (screen === 'showingQR') this.expire(live);
         return;
+      case 'finished':
+        if (screen === 'showingQR') this.claim(live);
+        this.set({ helperFinished: true });
+        return;
       case 'windowClosed':
         if (this.isReceiving()) this.closeWindow(live);
         return;
@@ -297,6 +305,7 @@ export class RequesterStore {
       case 'claimed':
       case 'finished':
         if (screen === 'showingQR') this.claim(live);
+        if (state === 'finished') this.set({ helperFinished: true });
         live.receiver.applyPending(pending);
         return;
       case 'stopped':
@@ -332,7 +341,7 @@ export class RequesterStore {
       cancelStopRetry: null,
     };
     this.live = live;
-    this.set({ reconnecting: false });
+    this.set({ reconnecting: false, helperFinished: false });
     return live;
   }
 

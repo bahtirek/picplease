@@ -347,6 +347,28 @@ describe('requester store: cancel and stop (test 4)', () => {
   });
 });
 
+describe('requester store: helper finished', () => {
+  it('session.finished, or a snapshot in finished, marks the helper done and keeps receiving', async () => {
+    const a = await claimed();
+    expect(a.store.get().helperFinished).toBe(false);
+    a.emit({ type: 'finished' });
+    expect(a.store.get()).toMatchObject({ screen: 'claimed', helperFinished: true });
+    expect(a.connections[0]?.stop).not.toHaveBeenCalled();
+    const b = await claimed();
+    b.emit({ type: 'snapshot', state: 'finished', pending: [] });
+    expect(b.store.get()).toMatchObject({ screen: 'claimed', helperFinished: true });
+  });
+
+  it('a new session starts with the helper not done', async () => {
+    const t = await claimed();
+    t.emit({ type: 'finished' });
+    t.emit({ type: 'windowClosed' });
+    t.store.done();
+    await t.store.startAsking();
+    expect(t.store.get().helperFinished).toBe(false);
+  });
+});
+
 describe('requester store: window closed (test 3)', () => {
   it('window.closed shows the summary; Done goes home and clears the session', async () => {
     const t = await claimed();
@@ -404,6 +426,13 @@ describe('requester store: restore after a reload (test 3)', () => {
     expect(screen(t.store)).toBe('claimed');
     expect(t.tokens.current()?.qr).toBeNull();
     expect(t.connections).toHaveLength(1);
+  });
+
+  it('finished reconnects on Claimed with the helper done', async () => {
+    const t = setup(stored());
+    t.api.status.mockImplementationOnce((id: string) => status(id, 'finished'));
+    await t.store.restore();
+    expect(t.store.get()).toMatchObject({ screen: 'claimed', helperFinished: true });
   });
 
   it('an unanswered stop is sent again after a reload', async () => {

@@ -286,6 +286,21 @@ describe('TravelerApp: receiving', () => {
     expect(el.querySelector('.pp-tile__badge--unsaved')).not.toBeNull();
   });
 
+  it('once the helper finished: "Your helper is done" and "Save your photos to finish."', async () => {
+    const { el, setPhotos } = await setup(
+      { screen: 'receiving', helperFinished: true },
+      undefined,
+      { photos: shown },
+    );
+    expect(text(el)).toContain(travelerText.receiving.helperDone);
+    expect(text(el)).not.toContain(travelerText.receiving.taking);
+    expect(text(el)).toContain(travelerText.receiving.hintSaveToFinish);
+    expect(button(el, travelerText.receiving.saveAll).disabled).toBe(false);
+    await setPhotos({ photos: [photo('p1', 'saved')], savedCount: 1 });
+    expect(text(el)).toContain(travelerText.receiving.helperDone);
+    expect(text(el)).not.toContain(travelerText.receiving.hintSaveToFinish);
+  });
+
   it('a dropped socket shows the Reconnecting chip', async () => {
     const { el } = await setup({ screen: 'receiving', reconnecting: true }, undefined, {
       photos: shown,
