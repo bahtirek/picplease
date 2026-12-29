@@ -4,7 +4,7 @@ import type { ReceiverState, StopCheck } from '../receiver';
 import type { TravelerState } from '../requesterStore';
 
 export interface TravelerActions {
-  /** Ask for a photo, and Try again on Couldn't start and Nobody scanned. */
+  /** Ask someone nearby, and Try again on Couldn't start and Nobody scanned. */
   ask(): void;
   /** Cancel QR code in the Cancel sheet: revoke. */
   cancelAsking(): void;

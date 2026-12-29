@@ -54,9 +54,9 @@ The same states as the mobile requester (docs/mobile/requester.md), built in A3 
 ## Screens (`state.screen`)
 | Screen | When | Shows |
 |---|---|---|
-| opening | `/ask` opened, the tab's stored session is being checked | Home with Ask for a photo waiting |
-| home | No session in this tab | Title, privacy chip, How it works steps, Ask for a photo, the Get the app card (store links that are set); on Android with the app installed, the Open the app card instead |
-| creating | `POST /sessions` in flight | Ask for a photo busy ("Creating…") |
+| opening | `/ask` opened, the tab's stored session is being checked | Home with Ask someone nearby waiting |
+| home | No session in this tab | Title, privacy chip, How it works steps, Ask someone nearby, the Get the app card (store links that are set); on Android with the app installed, the Open the app card instead |
+| creating | `POST /sessions` in flight | Ask someone nearby busy ("Creating…") |
 | createFailed | The create failed | The alert in place of the steps (connection, or rate limited), Try again |
 | showingQR | Session created | The QR (`qrPngBase64` as a `data:` image), countdown, ✕; screen kept on (Wake Lock). ✕ opens "Cancel this QR code?": only Cancel QR code revokes |
 | nobodyScanned | `session.expired`, or the countdown at zero and a status check | Nobody scanned, Try again (a fresh session), ✕ back home |

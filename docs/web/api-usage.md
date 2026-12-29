@@ -18,7 +18,7 @@ Errors: UPLOAD_LIMIT_REACHED means wait for an in-flight photo; SESSION_FINISHED
 ## Traveler (`/ask`)
 | Moment | Call | Notes |
 |---|---|---|
-| Ask for a photo | `POST /sessions` | Open, rate limited (10 per minute per IP: RATE_LIMITED has its own text). Store the requester token and the QR in sessionStorage |
+| Ask someone nearby | `POST /sessions` | Open, rate limited (10 per minute per IP: RATE_LIMITED has its own text). Store the requester token and the QR in sessionStorage |
 | Reload, countdown at zero | `GET /sessions/:id` | The status picks the screen |
 | Cancel QR code | `POST /sessions/:id/revoke` | Only before anyone scanned |
 | A photo listed | `GET /photos/:id/download`, then `GET` the signed URL | Bytes into memory, decode check |

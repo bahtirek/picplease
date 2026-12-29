@@ -89,7 +89,7 @@ Helper (traveler session from the app or from `/ask` on the other phone):
 10. Reload on the grid: the grid comes back without a new claim. Scan a used or old code: "Someone else is already helping" or "This code doesn't work".
 
 Traveler (`/ask`; the other phone helps on the web page, then in the app):
-11. Ask for a photo: the QR shows with the countdown and the screen stays on. Let it run out: "Nobody scanned", Try again makes a fresh code.
+11. Ask someone nearby: the QR shows with the countdown and the screen stays on. Let it run out: "Nobody scanned", Try again makes a fresh code.
 12. ✕ on the QR, then Cancel QR code: back home; scanning that code now says it doesn't work.
 13. The helper scans: "Connected!", then photos arrive in the grid. Save all (iPhone: Save Images in the share sheet; Android: share or download): the photos are in Photos or the gallery; cancel the share once and see Not saved yet.
 14. Reload while receiving: the session comes back, and photos not saved download again (none twice).

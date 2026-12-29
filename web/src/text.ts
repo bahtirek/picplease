@@ -134,7 +134,7 @@ export const travelerText = {
       '2. They take the shot',
       '3. Photos land on your phone',
     ] as const,
-    ask: 'Ask for a photo',
+    ask: 'Ask someone nearby',
     creating: 'Creating…',
     tryAgain: 'Try again',
     getApp: 'Get the app for auto-save to Photos',
