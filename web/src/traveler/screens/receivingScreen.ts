@@ -2,7 +2,8 @@
  * After the claim, one layout (traveler-state-connected, traveler-03-photos-received,
  * traveler-state-save-incomplete, traveler-state-photos-reconnecting, traveler-state-summary):
  * Connected until the first photo shows, then the grid with Arriving, not saved and saved tiles,
- * Save all (and Save on one photo: tap its tile), the Not saved yet and Reconnecting chips.
+ * Save all, the Not saved yet and Reconnecting chips. A tap on a photo opens it big (the viewer:
+ * swipe or arrow keys to the next one, Save photo while it is not saved; owner 2026-12-29).
  * Done opens the Stop sheet (decision 23) and is hidden once the session ends (Stop or the helper's
  * Finish; no ✕, owner 2026-12-28); the summary has Done and Ask for more.
  */
@@ -112,41 +113,24 @@ interface TileView {
                   {{ text.receiving.arriving }}
                 </div>
               }
-              @case ('ready') {
+              @default {
                 <button
                   type="button"
                   class="pp-tile pp-tile--button"
-                  [attr.aria-label]="text.receiving.tile.save(tile.n)"
-                  [disabled]="saving()"
-                  (click)="save(tile.photoId)"
+                  [attr.aria-label]="text.receiving.tile.open(tile.n)"
+                  (click)="view(tile.photoId)"
                 >
-                  <img
-                    class="pp-tile__img"
-                    [src]="tile.url"
-                    [alt]="
-                      notSaved()
-                        ? text.receiving.tile.notSaved(tile.n)
-                        : text.receiving.tile.ready(tile.n)
-                    "
-                  />
-                  @if (notSaved()) {
+                  <img class="pp-tile__img" [src]="tile.url" [alt]="alt(tile)" />
+                  @if (tile.status === 'saved') {
+                    <span class="pp-tile__badge pp-tile__badge--saved" aria-hidden="true">
+                      <pic-icon name="check" [size]="14" />
+                    </span>
+                  } @else if (notSaved()) {
                     <span class="pp-tile__badge pp-tile__badge--unsaved" aria-hidden="true">
                       <pic-icon name="download" [size]="14" />
                     </span>
                   }
                 </button>
-              }
-              @case ('saved') {
-                <div class="pp-tile">
-                  <img
-                    class="pp-tile__img"
-                    [src]="tile.url"
-                    [alt]="text.receiving.tile.saved(tile.n)"
-                  />
-                  <span class="pp-tile__badge pp-tile__badge--saved" aria-hidden="true">
-                    <pic-icon name="check" [size]="14" />
-                  </span>
-                </div>
               }
             }
           }
@@ -269,6 +253,46 @@ interface TileView {
         }
       </div>
     </dialog>
+
+    <dialog
+      #viewer
+      class="pp-viewer"
+      [attr.aria-label]="viewerLabel()"
+      (cancel)="onViewerEsc($event)"
+    >
+      @if (viewed(); as photo) {
+        <div class="pp-viewer__bar">
+          <button
+            type="button"
+            class="pp-icon-btn pp-icon-btn--glass"
+            [attr.aria-label]="text.receiving.viewer.close"
+            (click)="closeViewer()"
+          >
+            <pic-icon name="close" [size]="22" />
+          </button>
+        </div>
+        <div class="pp-viewer__stage">
+          <img class="pp-viewer__img" [src]="photo.url" [alt]="alt(photo)" />
+        </div>
+        <div class="pp-viewer__actions">
+          @if (photo.status === 'ready') {
+            <button
+              type="button"
+              class="pp-btn pp-btn--accent"
+              [disabled]="saving()"
+              (click)="save(photo.photoId)"
+            >
+              <pic-icon name="download" [size]="22" [stroke]="2.4" />
+              {{ text.receiving.viewer.save }}
+            </button>
+          } @else {
+            <span class="pp-viewer__saved" aria-hidden="true">
+              <pic-icon name="check" [size]="20" />
+            </span>
+          }
+        </div>
+      }
+    </dialog>
   `,
 })
 export class ReceivingScreen {
@@ -345,6 +369,25 @@ export class ReceivingScreen {
   private readonly sheet = viewChild.required<ElementRef<HTMLDialogElement>>('sheet');
   private refresh: ReturnType<typeof setTimeout> | null = null;
 
+  /** The photo open big, by id so it stays open as the grid changes. */
+  protected readonly viewing = signal<string | null>(null);
+  /** Photos that can open: shown, with their bytes (not Arriving). */
+  private readonly viewable = computed(() =>
+    this.tiles().filter((t) => t.status !== 'arriving' && t.url !== null),
+  );
+  private readonly viewedIndex = computed(() =>
+    this.viewable().findIndex((t) => t.photoId === this.viewing()),
+  );
+  protected readonly viewed = computed(() => this.viewable()[this.viewedIndex()] ?? null);
+  protected readonly viewerLabel = computed(() =>
+    this.viewed()
+      ? travelerText.receiving.viewer.label(this.viewedIndex() + 1, this.viewable().length)
+      : null,
+  );
+  private readonly viewer = viewChild.required<ElementRef<HTMLDialogElement>>('viewer');
+  private swipeStart: { x: number; y: number } | null = null;
+  private swiped = false;
+
   constructor() {
     afterRenderEffect(() => {
       const open = this.stopSheet() !== null;
@@ -352,7 +395,31 @@ export class ReceivingScreen {
       if (open && !dialog.open) dialog.showModal();
       else if (!open && dialog.open) dialog.close();
     });
+    afterRenderEffect(() => {
+      const open = this.viewed() !== null;
+      const dialog = this.viewer().nativeElement;
+      if (open && !dialog.open) dialog.showModal();
+      else if (!open && dialog.open) dialog.close();
+    });
+    // The photo left the grid (its bytes were freed): the viewer closes.
+    effect(() => {
+      if (this.viewing() !== null && this.viewed() === null) this.viewing.set(null);
+    });
     afterNextRender(() => {
+      // Swipes and taps beside the photo, on the dialog so the stage needs no handlers of its own.
+      const viewer = this.viewer().nativeElement;
+      viewer.addEventListener('pointerdown', (event) => {
+        this.onPointerDown(event);
+      });
+      viewer.addEventListener('pointerup', (event) => {
+        this.onPointerUp(event);
+      });
+      viewer.addEventListener('keydown', (event) => {
+        this.onViewerKey(event);
+      });
+      viewer.addEventListener('click', (event) => {
+        this.onStageClick(event);
+      });
       // The panel fills the dialog, so only a tap on the backdrop lands on the dialog itself.
       const dialog = this.sheet().nativeElement;
       dialog.addEventListener('click', (event) => {
@@ -366,6 +433,66 @@ export class ReceivingScreen {
     inject(DestroyRef).onDestroy(() => {
       this.cancelRefresh();
     });
+  }
+
+  protected alt(tile: TileView): string {
+    if (tile.status === 'saved') return travelerText.receiving.tile.saved(tile.n);
+    return this.notSaved()
+      ? travelerText.receiving.tile.notSaved(tile.n)
+      : travelerText.receiving.tile.ready(tile.n);
+  }
+
+  protected view(photoId: string): void {
+    this.viewing.set(photoId);
+  }
+
+  protected closeViewer(): void {
+    this.viewing.set(null);
+  }
+
+  /** The next (1) or previous (-1) photo; stays at the ends. */
+  protected step(by: 1 | -1): void {
+    const next = this.viewable()[this.viewedIndex() + by];
+    if (next) this.viewing.set(next.photoId);
+  }
+
+  protected onViewerEsc(event: Event): void {
+    event.preventDefault();
+    this.closeViewer();
+  }
+
+  private onViewerKey(event: KeyboardEvent): void {
+    if (event.key === 'ArrowRight') this.step(1);
+    else if (event.key === 'ArrowLeft') this.step(-1);
+  }
+
+  private onPointerDown(event: PointerEvent): void {
+    this.swipeStart = { x: event.clientX, y: event.clientY };
+    this.swiped = false;
+  }
+
+  /** A sideways swipe of 50 px or more: left for the next photo, right for the previous one. */
+  private onPointerUp(event: PointerEvent): void {
+    const start = this.swipeStart;
+    this.swipeStart = null;
+    if (!start || (event.target as Element).closest('button')) return;
+    const dx = event.clientX - start.x;
+    const dy = event.clientY - start.y;
+    if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy)) return;
+    this.swiped = true;
+    this.step(dx < 0 ? 1 : -1);
+  }
+
+  /** A tap beside the photo closes the viewer; the click that ends a swipe does not. */
+  private onStageClick(event: MouseEvent): void {
+    if (this.swiped) {
+      this.swiped = false;
+      return;
+    }
+    const target = event.target as Element;
+    if (target.classList.contains('pp-viewer__stage') || target === this.viewer().nativeElement) {
+      this.closeViewer();
+    }
   }
 
   protected save(photoId?: string): void {

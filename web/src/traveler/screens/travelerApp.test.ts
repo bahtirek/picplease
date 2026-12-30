@@ -244,7 +244,7 @@ describe('TravelerApp: receiving', () => {
     expect(() => button(el, travelerText.summary.askForMore)).toThrow();
   });
 
-  it('the grid has saved, not saved and Arriving tiles; Save all and Save on one photo', async () => {
+  it('the grid has saved, not saved and Arriving tiles; Save all', async () => {
     const { el, actions } = await setup({ screen: 'receiving' }, undefined, { photos: shown });
     expect(text(el.querySelector('h1') as Element)).toBe(travelerText.receiving.title(2));
     const alts = [...el.querySelectorAll('img')].map((i) => i.getAttribute('alt'));
@@ -258,8 +258,70 @@ describe('TravelerApp: receiving', () => {
     expect(text(el)).toContain(travelerText.receiving.hintSaveImages);
     button(el, travelerText.receiving.saveAll).click();
     expect(actions.save).toHaveBeenLastCalledWith(undefined);
-    button(el, travelerText.receiving.tile.save(2)).click();
-    expect(actions.save).toHaveBeenLastCalledWith(['p2']);
+    expect(button(el, travelerText.receiving.tile.open(1))).toBeTruthy();
+    expect(button(el, travelerText.receiving.tile.open(2))).toBeTruthy();
+    expect(actions.save).toHaveBeenCalledTimes(1);
+  });
+
+  describe('the viewer', () => {
+    const viewer = (el: HTMLElement) => el.querySelector('.pp-viewer') as HTMLDialogElement;
+    const big = (el: HTMLElement) => viewer(el).querySelector('img')?.getAttribute('alt');
+
+    it('a tap on a photo opens it big; Save photo while not saved; Close closes', async () => {
+      const { el, actions, settle } = await setup({ screen: 'receiving' }, undefined, {
+        photos: shown,
+      });
+      expect(viewer(el).open).toBe(false);
+      button(el, travelerText.receiving.tile.open(2)).click();
+      await settle();
+      expect(viewer(el).open).toBe(true);
+      expect(viewer(el).getAttribute('aria-label')).toBe(travelerText.receiving.viewer.label(2, 2));
+      expect(big(el)).toBe(travelerText.receiving.tile.ready(2));
+      button(viewer(el), travelerText.receiving.viewer.save).click();
+      expect(actions.save).toHaveBeenLastCalledWith(['p2']);
+      button(viewer(el), travelerText.receiving.viewer.close).click();
+      await settle();
+      expect(viewer(el).open).toBe(false);
+    });
+
+    it('a saved photo has no Save photo; arrow keys and swipes go to the next photo', async () => {
+      const { el, settle } = await setup({ screen: 'receiving' }, undefined, { photos: shown });
+      button(el, travelerText.receiving.tile.open(1)).click();
+      await settle();
+      expect(big(el)).toBe(travelerText.receiving.tile.saved(1));
+      expect(() => button(viewer(el), travelerText.receiving.viewer.save)).toThrow();
+      viewer(el).dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }));
+      await settle();
+      expect(big(el)).toBe(travelerText.receiving.tile.ready(2));
+      // Arriving has no bytes: the end of the list.
+      viewer(el).dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }));
+      await settle();
+      expect(big(el)).toBe(travelerText.receiving.tile.ready(2));
+      const stage = viewer(el).querySelector('.pp-viewer__stage') as HTMLElement;
+      stage.dispatchEvent(
+        new PointerEvent('pointerdown', { clientX: 100, clientY: 200, bubbles: true }),
+      );
+      stage.dispatchEvent(
+        new PointerEvent('pointerup', { clientX: 220, clientY: 210, bubbles: true }),
+      );
+      stage.click();
+      await settle();
+      expect(viewer(el).open).toBe(true);
+      expect(big(el)).toBe(travelerText.receiving.tile.saved(1));
+      stage.click();
+      await settle();
+      expect(viewer(el).open).toBe(false);
+    });
+
+    it('closes when its photo leaves the grid', async () => {
+      const { el, settle, setPhotos } = await setup({ screen: 'receiving' }, undefined, {
+        photos: shown,
+      });
+      button(el, travelerText.receiving.tile.open(2)).click();
+      await settle();
+      await setPhotos({ photos: [photo('p1', 'saved')] });
+      expect(viewer(el).open).toBe(false);
+    });
   });
 
   it('the hint follows how Save works: another share sheet, or downloads', async () => {

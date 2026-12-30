@@ -211,8 +211,14 @@ export const travelerText = {
       ready: (n: number) => `Photo ${String(n)}`,
       notSaved: (n: number) => `Photo ${String(n)}, not saved yet`,
       saved: (n: number) => `Photo ${String(n)}, saved`,
-      /** Not in the design (owner approved 2026-12-26): Save on one photo (screen readers; the tile is the button). */
-      save: (n: number) => `Save photo ${String(n)}`,
+      /** Not in the design (owner approved 2026-12-29): a tap opens the photo big (screen readers). */
+      open: (n: number) => `Open photo ${String(n)}`,
+    },
+    /** Not in the design (owner approved 2026-12-29): one photo big, Save on a photo not saved yet. */
+    viewer: {
+      label: (n: number, total: number) => `Photo ${String(n)} of ${String(total)}`,
+      close: 'Close',
+      save: 'Save photo',
     },
   },
 

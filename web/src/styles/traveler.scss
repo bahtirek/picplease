@@ -401,3 +401,67 @@
   color: var(--pp-warning);
   box-shadow: 0 0 0 2px var(--pp-white);
 }
+
+// The viewer: one received photo big, over the whole screen (owner 2026-12-29).
+.pp-viewer {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+  border: none;
+  background: var(--pp-ink);
+  color: var(--pp-white);
+  &[open] {
+    display: flex;
+    flex-direction: column;
+    animation: ppFade 0.2s ease-out both;
+  }
+  &::backdrop {
+    background: var(--pp-ink);
+  }
+  &__bar {
+    display: flex;
+    justify-content: flex-end;
+    padding: 12px var(--pp-gutter);
+  }
+  &__stage {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    // Sideways moves are the swipe; scrolling and pinch zoom stay the browser's.
+    touch-action: pan-y pinch-zoom;
+  }
+  &__img {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+    user-select: none;
+    -webkit-user-drag: none;
+  }
+  &__actions {
+    display: flex;
+    justify-content: center;
+    min-height: 56px;
+    padding: 16px var(--pp-gutter) 20px;
+    .pp-btn {
+      width: 100%;
+      max-width: calc(var(--pp-frame-w) - 2 * var(--pp-gutter));
+    }
+  }
+  &__saved {
+    width: 40px;
+    height: 40px;
+    border-radius: var(--pp-radius-pill);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--pp-highlight);
+    color: var(--pp-on-highlight);
+  }
+}
