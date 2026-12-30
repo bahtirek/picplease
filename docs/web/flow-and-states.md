@@ -62,13 +62,13 @@ The same states as the mobile requester (docs/mobile/requester.md), built in A3 
 | nobodyScanned | `session.expired`, or the countdown at zero and a status check | Nobody scanned, Try again (a fresh session), ✕ back home |
 | claimed | `session.claimed` | The receiving layout with waiting tiles, Save off |
 | receiving | The first photo shown | The grid: Arriving, not saved and saved tiles; Save all, Save on one photo; the Save hint |
-| stopping / stopped | Stop confirmed; the stop call on its way / answered | Receiving with ✕ and Done hidden, still receiving what the helper sent |
+| stopping / stopped | Stop confirmed; the stop call on its way / answered | Receiving with Done hidden, still receiving what the helper sent |
 | summary | `window.closed`, or a snapshot or status in `closed` | How many saved, Done (home) and Ask for more (Done, then a fresh code); Save stays if photos were never saved |
 
-Chips on the grid, in order: Reconnecting, Not saved yet (the last Save cancelled or failed), Session stopped, else Still taking photos.
+Chips on the grid, in order: Reconnecting, Not saved yet (the last Save cancelled or failed), Session stopped, Your helper is done, else Still taking photos. Receiving has no ✕; Done is hidden once the session ends, by Stop or by the helper's Finish (owner 2026-12-28).
 
 ## Stop (decision 23)
-✕ and Done ask `GET /sessions/:id/photos` first (up to 3 s, both off meanwhile): "Photos are still arriving" with the progress box while the helper uploads or with no answer, else "Stop the session?"; with nothing left to send, stop at once. Stop calls stop, never revoke; an unanswered stop is retried with the realtime backoff while the page is open, when it comes back, and after a reload.
+Done asks `GET /sessions/:id/photos` first (up to 3 s, off meanwhile): "Photos are still arriving" with the progress box while the helper uploads or with no answer, else "Stop the session?"; with nothing left to send, stop at once. Stop calls stop, never revoke; an unanswered stop is retried with the realtime backoff while the page is open, when it comes back, and after a reload.
 
 ## One photo
 One at a time: ledger check (acknowledged: skip; saved: ack only), `GET /photos/:id/download`, fetch the signed URL into a Blob, check it decodes (`createImageBitmap`), show it as not saved. Bytes stay in memory only. A failed step retries (1, 2, 4, 8 s); after 5 failures, or NOT_FOUND, UNAUTHORIZED, SESSION_GONE or INVALID_REQUEST, the photo leaves the grid until a listing names it again.

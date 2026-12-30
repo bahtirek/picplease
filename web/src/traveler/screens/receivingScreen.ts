@@ -3,8 +3,8 @@
  * traveler-state-save-incomplete, traveler-state-photos-reconnecting, traveler-state-summary):
  * Connected until the first photo shows, then the grid with Arriving, not saved and saved tiles,
  * Save all (and Save on one photo: tap its tile), the Not saved yet and Reconnecting chips.
- * ✕ and Done open the Stop sheet (decision 23) and are hidden after Stop; the summary has Done and
- * Ask for more.
+ * Done opens the Stop sheet (decision 23) and is hidden once the session ends (Stop or the helper's
+ * Finish; no ✕, owner 2026-12-28); the summary has Done and Ask for more.
  */
 import {
   afterNextRender,
@@ -45,17 +45,8 @@ interface TileView {
   host: { class: 'pp-screen' },
   template: `
     <div class="pp-scene pp-scene--night"><pic-night-scene /></div>
-    @if (live()) {
+    @if (showDone()) {
       <div class="pp-receive-bar">
-        <button
-          type="button"
-          class="pp-icon-btn pp-icon-btn--white"
-          [attr.aria-label]="text.receiving.stop"
-          [disabled]="checking()"
-          (click)="openStop()"
-        >
-          <pic-icon name="close" [size]="20" [stroke]="2.4" />
-        </button>
         <button type="button" class="pp-pill-btn" [disabled]="checking()" (click)="openStop()">
           {{ text.receiving.done }}
         </button>
@@ -285,11 +276,13 @@ export class ReceivingScreen {
   protected readonly text = travelerText;
 
   private readonly screen = computed(() => this.ctx.state().screen);
-  /** ✕ and Done show until Stop. */
+  /** Before Stop and before the window closes. */
   protected readonly live = computed(() => {
     const screen = this.screen();
     return screen === 'claimed' || screen === 'receiving';
   });
+  /** Done shows until the session ends: the traveler's Stop or the helper's Finish (owner 2026-12-28). */
+  protected readonly showDone = computed(() => this.live() && !this.ctx.state().helperFinished);
   protected readonly summary = computed(() => this.screen() === 'summary');
   private readonly stopped = computed(() => {
     const screen = this.screen();
@@ -346,7 +339,7 @@ export class ReceivingScreen {
       : travelerText.receiving.saveAll,
   );
 
-  /** The Stop check is running: ✕ and Done wait for it. */
+  /** The Stop check is running: Done waits for it. */
   protected readonly checking = signal(false);
   protected readonly stopSheet = signal<StopCheck | null>(null);
   private readonly sheet = viewChild.required<ElementRef<HTMLDialogElement>>('sheet');
@@ -366,9 +359,9 @@ export class ReceivingScreen {
         if (event.target === dialog) this.keep();
       });
     });
-    // Stopped by the server, or the window closed, while the sheet is open: nothing left to stop.
+    // Stopped, finished by the helper, or the window closed, while the sheet is open: Done is gone.
     effect(() => {
-      if (!this.live()) this.keep();
+      if (!this.showDone()) this.keep();
     });
     inject(DestroyRef).onDestroy(() => {
       this.cancelRefresh();
@@ -379,9 +372,9 @@ export class ReceivingScreen {
     this.ctx.actions.save(photoId ? [photoId] : undefined);
   }
 
-  /** ✕ and Done: no sheet once the helper finished and nothing uploads (Done stops at once). */
+  /** Done: no sheet once the helper finished and nothing uploads (Done stops at once). */
   protected async openStop(): Promise<void> {
-    if (this.checking() || !this.live()) return;
+    if (this.checking() || !this.showDone()) return;
     this.checking.set(true);
     let check: StopCheck;
     try {
@@ -389,7 +382,7 @@ export class ReceivingScreen {
     } finally {
       this.checking.set(false);
     }
-    if (!this.live()) return;
+    if (!this.showDone()) return;
     if (check.kind === 'none') {
       this.ctx.actions.stop();
       return;

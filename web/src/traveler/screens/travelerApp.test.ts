@@ -309,12 +309,13 @@ describe('TravelerApp: receiving', () => {
     expect(text(el)).not.toContain(travelerText.receiving.taking);
   });
 
-  it('✕ and Done: "Stop the session?" while the helper takes photos (test 5)', async () => {
+  it('Done: "Stop the session?" while the helper takes photos; there is no ✕ (test 5)', async () => {
     const { el, actions, settle } = await setup({ screen: 'receiving' }, undefined, {
       photos: shown,
     });
+    expect(el.querySelector('.pp-receive-bar')?.querySelectorAll('button')).toHaveLength(1);
     const dialog = el.querySelector('dialog');
-    button(el, travelerText.receiving.stop).click();
+    button(el, travelerText.receiving.done).click();
     await settle();
     expect(dialog?.open).toBe(true);
     expect(text(el)).toContain(travelerText.stopSheet.takingBody(2));
@@ -354,13 +355,13 @@ describe('TravelerApp: receiving', () => {
   it('no answer counts as arriving, with no count', async () => {
     const { el, actions, settle } = await setup({ screen: 'claimed' });
     actions.checkStop.mockResolvedValueOnce({ kind: 'arriving', uploading: null });
-    button(el, travelerText.receiving.stop).click();
+    button(el, travelerText.receiving.done).click();
     await settle();
     expect(text(el)).toContain(travelerText.stopSheet.arrivingBody(null));
     expect(el.querySelector('progress')).toBeNull();
   });
 
-  it('no sheet once the helper finished: Done stops at once; ✕ and Done hide after Stop', async () => {
+  it('no sheet once the helper finished: Done stops at once; Done hides after Stop', async () => {
     const { el, actions, settle, render } = await setup({ screen: 'receiving' }, undefined, {
       photos: shown,
     });
@@ -371,8 +372,21 @@ describe('TravelerApp: receiving', () => {
     expect(actions.stop).toHaveBeenCalledTimes(1);
     await render({ screen: 'stopped' });
     expect(() => button(el, travelerText.receiving.done)).toThrow();
-    expect(() => button(el, travelerText.receiving.stop)).toThrow();
     expect(text(el)).toContain(travelerText.receiving.stopped);
+  });
+
+  it('Done hides once the helper finished, and an open Stop sheet closes', async () => {
+    const { el, settle, render } = await setup({ screen: 'receiving' }, undefined, {
+      photos: shown,
+    });
+    button(el, travelerText.receiving.done).click();
+    await settle();
+    const dialog = el.querySelector('dialog');
+    expect(dialog?.open).toBe(true);
+    await render({ helperFinished: true });
+    expect(dialog?.open).toBe(false);
+    expect(() => button(el, travelerText.receiving.done)).toThrow();
+    expect(text(el)).toContain(travelerText.receiving.helperDone);
   });
 
   it('the summary: N photos saved, Done and Ask for more', async () => {

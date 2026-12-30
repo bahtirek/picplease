@@ -316,13 +316,8 @@
   right: var(--pp-gutter);
   height: var(--pp-icon-button);
   display: flex;
-  justify-content: space-between;
+  justify-content: flex-end;
   align-items: center;
-}
-
-.pp-icon-btn--white {
-  background: var(--pp-white);
-  color: var(--pp-ink);
 }
 
 .pp-pill-btn {

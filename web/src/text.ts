@@ -184,7 +184,6 @@ export const travelerText = {
   },
 
   receiving: {
-    stop: 'Stop session',
     done: 'Done',
     title: (n: number) => (n === 1 ? '1 photo received' : `${String(n)} photos received`),
     taking: 'Still taking photos…',
