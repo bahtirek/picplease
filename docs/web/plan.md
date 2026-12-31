@@ -89,6 +89,20 @@ The same states as the mobile requester (docs/mobile/requester.md), with web dif
 - **The apps**: a link to `/ask` starts asking at once (as the "Ask someone nearby" button). Already in a session: the existing "You're already in a session…" alert.
 - **Order matters**: `/ask` goes into `apple-app-site-association` only after an iOS build that handles `/ask` is the one people have. An older app would open on `/ask` and not know what to do.
 
+## Desktop browsers (proposed, 2026-12-31; not built)
+The owner's idea: stop people asking for or giving help from a desktop browser. To build after the current testing is done.
+- **Where**: `startApp` in `src/route.ts`, before either flow chunk loads. A desktop visitor to `/ask` or `/s/…` sees one "use your phone" screen and never downloads flow code. For a session link the secret is still read and removed from the address bar first, as today.
+- **Detection**: `isPhoneOrTablet(nav, matchMedia)` next to `isAppleMobile` in `src/core/device.ts`. A phone or tablet if any of these is true: `navigator.userAgentData?.mobile === true` (Chrome, Edge); the user agent says `Android`, `iPhone`, `iPad`, `iPod` or `Mobile`; `isAppleMobile(nav)` (iPadOS reports a Mac); `matchMedia('(pointer: coarse)')` matches (primary pointer only, so touchscreen laptops still count as desktops). Anything else is a desktop. Plain TypeScript, unit tested with fake user agents.
+- **Limits**: a guard against mistakes, not security. Anyone can change their user agent, and a backend check would not stop them either. For the helper the real protection stays the camera rule (photos older than about 60 s are rejected, decision 9). A desktop ignores `capture` and opens a file picker. Helpers reach the page by scanning a code, so a desktop helper only happens if someone copies the link. The common case is a traveler opening `/ask` on a laptop.
+- **Backend**: no change (proposed). Rejecting desktop user agents adds no real protection and would break the `delivery:check` scripted client.
+- **Slice**: the detection function and its tests, the gate in `startApp` with a route test, the screen's wording in docs/mobile/ui-wording.md and `src/text.ts`, a PROGRESS entry. The screen's markup must stay outside both flow chunks and within the size budget.
+
+Questions for the owner before building:
+1. Block both flows, or only `/ask`? Proposed: both.
+2. Wording (plain, no "link"). Drafts: `/ask` "PicPlease works on your phone. Open picplease.app/ask on your phone's browser."; a helper link "Scan the code with your phone's camera."
+3. Should the `/ask` screen also show a QR code of the address?
+4. Keep the backend unchanged? Proposed: yes.
+
 ## Hosting and backend changes
 - Nginx: `location = /ask { try_files /index.html =404; }`, `no-cache`, headers snippet included. `/` stays 404.
 - CSP: `img-src 'self' data: blob:` (photo grid), `manifest-src 'self'`. `connect-src` already has the API, its WebSocket and R2.

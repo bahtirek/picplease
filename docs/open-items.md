@@ -13,3 +13,4 @@ Flash and front-camera switch. Content moderation (a backend decision that affec
 - The Android signing fingerprints, needed for the app-link files (Apple Team ID: 44NBW3DS2Q).
 - Helper web page: wording for camera permission, no camera and "Get the app" (W5); store URLs for "Get the app".
 - Web traveler (docs/web/plan.md): the App Store app id for the Smart App Banner; owner approval of the proposed web traveler wording; whether to keep the browser's "Leave page?" prompt while photos are not saved (proposed); what `/` shows (404 today).
+- Desktop browsers (docs/web/plan.md "Desktop browsers (proposed)"): which flows to block, the wording, a QR code on the `/ask` screen; to build after the current testing.
