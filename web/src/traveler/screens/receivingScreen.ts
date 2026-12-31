@@ -531,15 +531,12 @@ export class ReceivingScreen {
     this.cancelDelete();
   }
 
-  /** Delete, then the next photo (or the one before it); the viewer closes after the last one. */
+  /** Delete, then back to the grid (owner 2026-12-30). */
   protected confirmDelete(): void {
     const photoId = this.deleting();
     this.deleting.set(null);
     if (photoId === null) return;
-    const list = this.viewable();
-    const at = list.findIndex((t) => t.photoId === photoId);
-    const next = list[at + 1] ?? list[at - 1];
-    this.viewing.set(next ? next.photoId : null);
+    this.closeViewer();
     this.ctx.actions.deletePhoto(photoId);
   }
 

@@ -344,7 +344,7 @@ describe('TravelerApp: receiving', () => {
       expect(viewer(el).open).toBe(false);
     });
 
-    it('Delete asks first; Cancel keeps the photo, Delete removes it and shows the next', async () => {
+    it('Delete asks first; Cancel keeps the photo, Delete removes it and closes the viewer', async () => {
       const shownTwo = {
         photos: [photo('p1', 'ready'), photo('p2', 'ready')],
         savedCount: 0,
@@ -371,8 +371,7 @@ describe('TravelerApp: receiving', () => {
       button(sheet(), travelerText.receiving.viewer.delete).click();
       expect(actions.deletePhoto).toHaveBeenCalledWith('p1');
       await setPhotos({ photos: [photo('p2', 'ready')] });
-      expect(viewer(el).open).toBe(true);
-      expect(big(el)).toBe(travelerText.receiving.tile.ready(1));
+      expect(viewer(el).open).toBe(false);
     });
 
     it('a saved photo has no Delete', async () => {
