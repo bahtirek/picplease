@@ -115,7 +115,7 @@ export async function startTraveler(): Promise<void> {
       leaveExpired: () => {
         store.leaveExpired();
       },
-      save: (photoIds) => void receiver()?.save(photoIds),
+      save: (photoIds) => receiver()?.save(photoIds) ?? Promise.resolve('cancelled'),
       deletePhoto: (photoId) => {
         receiver()?.deletePhoto(photoId);
       },

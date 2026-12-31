@@ -1,5 +1,6 @@
 /** What the traveler's components get: the state signals and the actions (wired in travelerFlow.ts). */
 import { InjectionToken, type Signal } from '@angular/core';
+import type { SaveResult } from '../photoSaver';
 import type { ReceiverState, StopCheck } from '../receiver';
 import type { TravelerState } from '../requesterStore';
 
@@ -10,8 +11,11 @@ export interface TravelerActions {
   cancelAsking(): void;
   /** ✕ on Nobody scanned. */
   leaveExpired(): void;
-  /** Save all shown photos not saved yet, or the ones named. Call it straight from the tap. */
-  save(photoIds?: readonly string[]): void;
+  /**
+   * Save all shown photos not saved yet, or the ones named. Call it straight from the tap. Answers
+   * how it went (`cancelled` with no session).
+   */
+  save(photoIds?: readonly string[]): Promise<SaveResult>;
   /** Delete in the viewer, after the question: a shown photo not saved yet. */
   deletePhoto(photoId: string): void;
   /** ✕ and Done on Receiving: which Stop sheet to show (answers within about 3 s). */

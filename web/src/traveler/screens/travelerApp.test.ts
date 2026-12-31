@@ -2,6 +2,7 @@ import { provideZonelessChangeDetection, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { travelerText } from '../../text';
+import type { SaveResult } from '../photoSaver';
 import type { ReceivedPhoto, ReceiverState, StopCheck } from '../receiver';
 import { INITIAL_TRAVELER_STATE, type TravelerState } from '../requesterStore';
 import { type SaveMode, TRAVELER, type TravelerContext } from './context';
@@ -32,7 +33,9 @@ async function setup(
     ask: vi.fn(),
     cancelAsking: vi.fn(),
     leaveExpired: vi.fn(),
-    save: vi.fn(),
+    save: vi.fn<(photoIds?: readonly string[]) => Promise<SaveResult>>(() =>
+      Promise.resolve('saved'),
+    ),
     deletePhoto: vi.fn(),
     checkStop: vi.fn<() => Promise<StopCheck>>(() =>
       Promise.resolve({ kind: 'taking', uploading: 0 }),
@@ -258,7 +261,7 @@ describe('TravelerApp: receiving', () => {
     );
     expect(text(el)).toContain(travelerText.receiving.hintSaveImages);
     button(el, travelerText.receiving.saveAll).click();
-    expect(actions.save).toHaveBeenLastCalledWith(undefined);
+    expect(actions.save).toHaveBeenLastCalledWith();
     expect(button(el, travelerText.receiving.tile.open(1))).toBeTruthy();
     expect(button(el, travelerText.receiving.tile.open(2))).toBeTruthy();
     expect(actions.save).toHaveBeenCalledTimes(1);
@@ -268,7 +271,7 @@ describe('TravelerApp: receiving', () => {
     const viewer = (el: HTMLElement) => el.querySelector('.pp-viewer') as HTMLDialogElement;
     const big = (el: HTMLElement) => viewer(el).querySelector('img')?.getAttribute('alt');
 
-    it('a tap on a photo opens it big; Save photo while not saved; Close closes', async () => {
+    it('a tap on a photo opens it big; Close closes', async () => {
       const { el, actions, settle } = await setup({ screen: 'receiving' }, undefined, {
         photos: shown,
       });
@@ -278,12 +281,39 @@ describe('TravelerApp: receiving', () => {
       expect(viewer(el).open).toBe(true);
       expect(viewer(el).getAttribute('aria-label')).toBe(travelerText.receiving.viewer.label(2, 2));
       expect(big(el)).toBe(travelerText.receiving.tile.ready(2));
-      button(viewer(el), travelerText.receiving.viewer.save).click();
-      expect(actions.save).toHaveBeenLastCalledWith(['p2']);
+      expect(actions.save).not.toHaveBeenCalled();
       button(viewer(el), travelerText.receiving.viewer.close).click();
       await settle();
       expect(viewer(el).open).toBe(false);
     });
+
+    it('Save photo saves that photo and closes the viewer once saved', async () => {
+      const { el, actions, settle } = await setup({ screen: 'receiving' }, undefined, {
+        photos: shown,
+      });
+      button(el, travelerText.receiving.tile.open(2)).click();
+      await settle();
+      button(viewer(el), travelerText.receiving.viewer.save).click();
+      expect(actions.save).toHaveBeenLastCalledWith(['p2']);
+      await settle();
+      expect(viewer(el).open).toBe(false);
+    });
+
+    it.each<SaveResult>(['cancelled', 'failed'])(
+      'a %s Save photo keeps the viewer open',
+      async (result) => {
+        const { el, actions, settle } = await setup({ screen: 'receiving' }, undefined, {
+          photos: shown,
+        });
+        actions.save.mockResolvedValueOnce(result);
+        button(el, travelerText.receiving.tile.open(2)).click();
+        await settle();
+        button(viewer(el), travelerText.receiving.viewer.save).click();
+        await settle();
+        expect(viewer(el).open).toBe(true);
+        expect(big(el)).toBe(travelerText.receiving.tile.ready(2));
+      },
+    );
 
     it('a saved photo has no Save photo; arrow keys and swipes go to the next photo', async () => {
       const { el, settle } = await setup({ screen: 'receiving' }, undefined, { photos: shown });

@@ -281,7 +281,7 @@ interface TileView {
               type="button"
               class="pp-btn pp-btn--accent"
               [disabled]="saving()"
-              (click)="save(photo.photoId)"
+              (click)="saveViewed(photo.photoId)"
             >
               <pic-icon name="download" [size]="22" [stroke]="2.4" />
               {{ text.receiving.viewer.save }}
@@ -582,8 +582,14 @@ export class ReceivingScreen {
     }
   }
 
-  protected save(photoId?: string): void {
-    this.ctx.actions.save(photoId ? [photoId] : undefined);
+  protected save(): void {
+    void this.ctx.actions.save();
+  }
+
+  /** Save photo in the viewer: once saved, back to the grid (unless another photo is shown by then). */
+  protected async saveViewed(photoId: string): Promise<void> {
+    const result = await this.ctx.actions.save([photoId]);
+    if (result === 'saved' && this.viewing() === photoId) this.closeViewer();
   }
 
   /** Done: no sheet once the helper finished and nothing uploads (Done stops at once). */
