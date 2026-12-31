@@ -33,6 +33,7 @@ async function setup(
     cancelAsking: vi.fn(),
     leaveExpired: vi.fn(),
     save: vi.fn(),
+    deletePhoto: vi.fn(),
     checkStop: vi.fn<() => Promise<StopCheck>>(() =>
       Promise.resolve({ kind: 'taking', uploading: 0 }),
     ),
@@ -311,6 +312,44 @@ describe('TravelerApp: receiving', () => {
       stage.click();
       await settle();
       expect(viewer(el).open).toBe(false);
+    });
+
+    it('Delete asks first; Cancel keeps the photo, Delete removes it and shows the next', async () => {
+      const shownTwo = {
+        photos: [photo('p1', 'ready'), photo('p2', 'ready')],
+        savedCount: 0,
+      };
+      const { el, actions, settle, setPhotos } = await setup({ screen: 'receiving' }, undefined, {
+        photos: shownTwo,
+      });
+      const sheet = () =>
+        [...el.querySelectorAll('dialog')].find((d) =>
+          d.textContent.includes(travelerText.receiving.viewer.deleteTitle),
+        ) as HTMLDialogElement;
+      button(el, travelerText.receiving.tile.open(1)).click();
+      await settle();
+      button(viewer(el), travelerText.receiving.viewer.delete).click();
+      await settle();
+      expect(sheet().open).toBe(true);
+      expect(text(sheet())).toContain(travelerText.receiving.viewer.deleteBody);
+      button(sheet(), travelerText.receiving.viewer.deleteCancel).click();
+      await settle();
+      expect(sheet()).toBeUndefined();
+      expect(actions.deletePhoto).not.toHaveBeenCalled();
+      button(viewer(el), travelerText.receiving.viewer.delete).click();
+      await settle();
+      button(sheet(), travelerText.receiving.viewer.delete).click();
+      expect(actions.deletePhoto).toHaveBeenCalledWith('p1');
+      await setPhotos({ photos: [photo('p2', 'ready')] });
+      expect(viewer(el).open).toBe(true);
+      expect(big(el)).toBe(travelerText.receiving.tile.ready(1));
+    });
+
+    it('a saved photo has no Delete', async () => {
+      const { el, settle } = await setup({ screen: 'receiving' }, undefined, { photos: shown });
+      button(el, travelerText.receiving.tile.open(1)).click();
+      await settle();
+      expect(() => button(viewer(el), travelerText.receiving.viewer.delete)).toThrow();
     });
 
     it('closes when its photo leaves the grid', async () => {

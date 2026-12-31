@@ -3,7 +3,8 @@
  * traveler-state-save-incomplete, traveler-state-photos-reconnecting, traveler-state-summary):
  * Connected until the first photo shows, then the grid with Arriving, not saved and saved tiles,
  * Save all, the Not saved yet and Reconnecting chips. A tap on a photo opens it big (the viewer:
- * swipe or arrow keys to the next one, Save photo while it is not saved; owner 2026-12-29).
+ * swipe or arrow keys to the next one, Save photo while it is not saved; owner 2026-12-29), and
+ * Delete there instead of Save, after "Delete this photo?" (owner 2026-12-30).
  * Done opens the Stop sheet (decision 23) and is hidden once the session ends (Stop or the helper's
  * Finish; no ✕, owner 2026-12-28); the summary has Done and Ask for more.
  */
@@ -285,6 +286,14 @@ interface TileView {
               <pic-icon name="download" [size]="22" [stroke]="2.4" />
               {{ text.receiving.viewer.save }}
             </button>
+            <button
+              type="button"
+              class="pp-btn-text pp-viewer__delete"
+              [disabled]="saving()"
+              (click)="askDelete()"
+            >
+              {{ text.receiving.viewer.delete }}
+            </button>
           } @else {
             <span class="pp-viewer__saved" aria-hidden="true">
               <pic-icon name="check" [size]="20" />
@@ -292,6 +301,39 @@ interface TileView {
           }
         </div>
       }
+    </dialog>
+
+    <dialog
+      #deleteSheet
+      class="pp-dialog"
+      aria-labelledby="pp-delete-title"
+      aria-describedby="pp-delete-body"
+      (cancel)="onDeleteEsc($event)"
+    >
+      <div class="pp-dialog__panel">
+        <div class="pp-dialog__handle" aria-hidden="true"></div>
+        @if (deleting()) {
+          <div class="pp-dialog__icon pp-tone-danger" aria-hidden="true">
+            <pic-icon name="image" [size]="30" />
+          </div>
+          <h2 id="pp-delete-title" class="pp-dialog__title">
+            {{ text.receiving.viewer.deleteTitle }}
+          </h2>
+          <p id="pp-delete-body" class="pp-dialog__body">{{ text.receiving.viewer.deleteBody }}</p>
+          <div class="pp-dialog__actions">
+            <button type="button" class="pp-dialog__primary" autofocus (click)="cancelDelete()">
+              {{ text.receiving.viewer.deleteCancel }}
+            </button>
+            <button
+              type="button"
+              class="pp-dialog__secondary pp-dialog__secondary--danger"
+              (click)="confirmDelete()"
+            >
+              {{ text.receiving.viewer.delete }}
+            </button>
+          </div>
+        }
+      </div>
     </dialog>
   `,
 })
@@ -385,6 +427,9 @@ export class ReceivingScreen {
       : null,
   );
   private readonly viewer = viewChild.required<ElementRef<HTMLDialogElement>>('viewer');
+  /** The photo "Delete this photo?" asks about. */
+  protected readonly deleting = signal<string | null>(null);
+  private readonly deleteSheet = viewChild.required<ElementRef<HTMLDialogElement>>('deleteSheet');
   private swipeStart: { x: number; y: number } | null = null;
   private swiped = false;
 
@@ -401,13 +446,30 @@ export class ReceivingScreen {
       if (open && !dialog.open) dialog.showModal();
       else if (!open && dialog.open) dialog.close();
     });
+    afterRenderEffect(() => {
+      const open = this.deleting() !== null;
+      const dialog = this.deleteSheet().nativeElement;
+      if (open && !dialog.open) dialog.showModal();
+      else if (!open && dialog.open) dialog.close();
+    });
     // The photo left the grid (its bytes were freed): the viewer closes.
     effect(() => {
       if (this.viewing() !== null && this.viewed() === null) this.viewing.set(null);
     });
+    // The viewer closed or the photo was saved meanwhile: no question left to ask.
+    effect(() => {
+      const id = this.deleting();
+      if (id !== null && (this.viewed()?.photoId !== id || this.viewed()?.status !== 'ready')) {
+        this.deleting.set(null);
+      }
+    });
     afterNextRender(() => {
       // Swipes and taps beside the photo, on the dialog so the stage needs no handlers of its own.
       const viewer = this.viewer().nativeElement;
+      const deleteSheet = this.deleteSheet().nativeElement;
+      deleteSheet.addEventListener('click', (event) => {
+        if (event.target === deleteSheet) this.cancelDelete();
+      });
       viewer.addEventListener('pointerdown', (event) => {
         this.onPointerDown(event);
       });
@@ -454,6 +516,31 @@ export class ReceivingScreen {
   protected step(by: 1 | -1): void {
     const next = this.viewable()[this.viewedIndex() + by];
     if (next) this.viewing.set(next.photoId);
+  }
+
+  protected askDelete(): void {
+    this.deleting.set(this.viewed()?.photoId ?? null);
+  }
+
+  protected cancelDelete(): void {
+    this.deleting.set(null);
+  }
+
+  protected onDeleteEsc(event: Event): void {
+    event.preventDefault();
+    this.cancelDelete();
+  }
+
+  /** Delete, then the next photo (or the one before it); the viewer closes after the last one. */
+  protected confirmDelete(): void {
+    const photoId = this.deleting();
+    this.deleting.set(null);
+    if (photoId === null) return;
+    const list = this.viewable();
+    const at = list.findIndex((t) => t.photoId === photoId);
+    const next = list[at + 1] ?? list[at - 1];
+    this.viewing.set(next ? next.photoId : null);
+    this.ctx.actions.deletePhoto(photoId);
   }
 
   protected onViewerEsc(event: Event): void {

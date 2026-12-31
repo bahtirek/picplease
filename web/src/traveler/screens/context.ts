@@ -12,6 +12,8 @@ export interface TravelerActions {
   leaveExpired(): void;
   /** Save all shown photos not saved yet, or the ones named. Call it straight from the tap. */
   save(photoIds?: readonly string[]): void;
+  /** Delete in the viewer, after the question: a shown photo not saved yet. */
+  deletePhoto(photoId: string): void;
   /** ✕ and Done on Receiving: which Stop sheet to show (answers within about 3 s). */
   checkStop(): Promise<StopCheck>;
   /** Stop session in the Stop sheet, or Done with no sheet: call stop, never revoke. */

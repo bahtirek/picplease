@@ -219,6 +219,11 @@ export const travelerText = {
       label: (n: number, total: number) => `Photo ${String(n)} of ${String(total)}`,
       close: 'Close',
       save: 'Save photo',
+      /** Owner approved 2026-12-30: Delete instead of Save, after the question. */
+      delete: 'Delete',
+      deleteTitle: 'Delete this photo?',
+      deleteBody: 'It will be removed for good and won’t be saved.',
+      deleteCancel: 'Cancel',
     },
   },
 

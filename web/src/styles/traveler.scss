@@ -446,12 +446,20 @@
   }
   &__actions {
     display: flex;
+    flex-direction: column;
+    align-items: center;
     justify-content: center;
     min-height: 56px;
     padding: 16px var(--pp-gutter) 20px;
     .pp-btn {
       width: 100%;
       max-width: calc(var(--pp-frame-w) - 2 * var(--pp-gutter));
+    }
+  }
+  &__delete {
+    color: var(--pp-on-accent-muted);
+    &:disabled {
+      opacity: 0.5;
     }
   }
   &__saved {

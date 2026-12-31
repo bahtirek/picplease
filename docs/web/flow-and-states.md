@@ -61,7 +61,7 @@ The same states as the mobile requester (docs/mobile/requester.md), built in A3 
 | showingQR | Session created | The QR (`qrPngBase64` as a `data:` image), countdown, ✕; screen kept on (Wake Lock). ✕ opens "Cancel this QR code?": only Cancel QR code revokes |
 | nobodyScanned | `session.expired`, or the countdown at zero and a status check | Nobody scanned, Try again (a fresh session), ✕ back home |
 | claimed | `session.claimed` | The receiving layout with waiting tiles, Save off |
-| receiving | The first photo shown | The grid: Arriving, not saved and saved tiles; Save all; a tap opens the photo big (Save photo there while not saved); the Save hint |
+| receiving | The first photo shown | The grid: Arriving, not saved and saved tiles; Save all; a tap opens the photo big (Save photo or Delete there while not saved); the Save hint |
 | stopping / stopped | Stop confirmed; the stop call on its way / answered | Receiving with Done hidden, still receiving what the helper sent |
 | summary | `window.closed`, or a snapshot or status in `closed` | How many saved, Done (home) and Ask for more (Done, then a fresh code); Save stays if photos were never saved |
 

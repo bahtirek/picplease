@@ -4,7 +4,8 @@
  * check, download URL, fetch the bytes from R2, decode check, show it as not saved yet. Save (the
  * traveler's tap) shares or downloads the photos; only then are they marked saved in the ledger and
  * acknowledged (owner decision 3). An ack is retried until it gets through and never saves twice.
- * The bytes stay in memory; after a reload the photos not acknowledged are fetched again.
+ * The bytes stay in memory; after a reload the photos not acknowledged are fetched again. Delete
+ * (instead of Save) drops a photo not saved yet and acknowledges it, which deletes it on the server.
  */
 import { signal, type Signal } from '@angular/core';
 import { ApiError, type ApiClient, type ApiErrorCode, type PendingPhoto } from '../core/api';
@@ -177,6 +178,24 @@ export class PhotoReceiver implements Receiver {
     return result;
   }
 
+  /**
+   * Delete a shown photo not saved yet: gone from the grid and memory, and acknowledged so the
+   * server deletes it. On the summary the session is over: only the bytes here go (the server's
+   * 48 hour clean-up takes the rest). Not while a Save runs (the photo may be in it).
+   */
+  deletePhoto(photoId: string): void {
+    const entry = this.entries.get(photoId);
+    if (this.saving || entry?.status !== 'ready') return;
+    if (entry.url) this.deps.revokeObjectUrl(entry.url);
+    this.entries.delete(photoId);
+    if (!this.closed) {
+      this.deps.ledger.markDeleting(photoId);
+      this.acks.add(photoId);
+      void this.ackLoop();
+    }
+    this.publish();
+  }
+
   /** Before the Stop sheet: what the helper is still doing (docs/mobile/requester.md). */
   async stopCheck(): Promise<StopCheck> {
     const { sessionId, token } = this.deps.context;
@@ -212,8 +231,8 @@ export class PhotoReceiver implements Receiver {
   private want(photoId: string): void {
     if (this.closed) return;
     const status = this.deps.ledger.status(photoId);
-    if (status === 'acknowledged') return;
-    if (status === 'saved') {
+    if (status === 'acknowledged' || status === 'deleted') return;
+    if (status === 'saved' || status === 'deleting') {
       this.acks.add(photoId);
       void this.ackLoop();
       return;
@@ -307,7 +326,7 @@ export class PhotoReceiver implements Receiver {
             // Already acknowledged (or deleted) on the server: nothing left to do.
             this.acknowledged(photoId);
           } else if (FINAL_CODES.includes(code)) {
-            // The token no longer works; the ledger keeps it saved, so it is never saved again.
+            // The token no longer works; the ledger keeps it saved (or deleting), never done twice.
             this.acks.delete(photoId);
           } else {
             await this.wait(backoffMs(failures));

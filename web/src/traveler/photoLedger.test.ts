@@ -43,4 +43,21 @@ describe('photo ledger (test 7)', () => {
     storage.setItem('picplease.ledger.s1', '{"p1":"lost","p2":"saved"}');
     expect(new PhotoLedger('s1', storage).unacknowledged()).toEqual(['p2']);
   });
+
+  it('a deleted photo is deleting until its ack, then deleted; never counted as saved', () => {
+    const storage = memoryStorage();
+    const ledger = new PhotoLedger('s1', storage);
+    ledger.markSaved('p1');
+    ledger.markDeleting('p2');
+    expect(ledger.unacknowledged()).toEqual(['p1', 'p2']);
+    expect(ledger.savedCount()).toBe(1);
+    ledger.markAcknowledged('p2');
+    ledger.markSaved('p2');
+    const reloaded = new PhotoLedger('s1', storage);
+    expect(reloaded.status('p2')).toBe('deleted');
+    expect(reloaded.unacknowledged()).toEqual(['p1']);
+    expect(reloaded.savedCount()).toBe(1);
+    reloaded.markDeleting('p1');
+    expect(reloaded.status('p1')).toBe('saved');
+  });
 });

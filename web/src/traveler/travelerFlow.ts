@@ -116,6 +116,9 @@ export async function startTraveler(): Promise<void> {
         store.leaveExpired();
       },
       save: (photoIds) => void receiver()?.save(photoIds),
+      deletePhoto: (photoId) => {
+        receiver()?.deletePhoto(photoId);
+      },
       checkStop: async () => (await receiver()?.stopCheck()) ?? { kind: 'none', uploading: 0 },
       stop: () => void store.stopReceiving(),
       done,

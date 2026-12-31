@@ -193,6 +193,35 @@ describe('PhotoReceiver: Save and ack', () => {
     },
   );
 
+  it('Delete drops a photo not saved yet and acknowledges it, without saving', async () => {
+    const t = await shown();
+    t.receiver.deletePhoto('p1');
+    await flush();
+    expect(t.statuses()).toEqual(['p2:ready']);
+    expect(t.revokeObjectUrl).toHaveBeenCalledTimes(1);
+    expect(t.saver.save).not.toHaveBeenCalled();
+    expect(t.api.ack.mock.calls.map((c) => c[0])).toEqual(['p1']);
+    expect(t.ledger.status('p1')).toBe('deleted');
+    expect(t.receiver.savedCount()).toBe(0);
+    // A later listing or a reload never shows it again.
+    t.receiver.applyPending([{ photoId: 'p1', uploadedAt: '' }]);
+    await flush();
+    expect(t.statuses()).toEqual(['p2:ready']);
+  });
+
+  it('Delete does nothing to a saved photo or while a Save runs', async () => {
+    const t = await shown();
+    await t.receiver.save(['p1']);
+    await flush();
+    t.receiver.deletePhoto('p1');
+    const saving = t.receiver.save(['p2']);
+    t.receiver.deletePhoto('p2');
+    await saving;
+    await flush();
+    expect(t.statuses()).toEqual(['p1:saved', 'p2:saved']);
+    expect(t.ledger.status('p1')).toBe('acknowledged');
+  });
+
   it('saves only the photos named, and calls the saver before any await', async () => {
     const t = await shown();
     const saving = t.receiver.save(['p2']);
@@ -335,6 +364,17 @@ describe('PhotoReceiver: close and dispose', () => {
     t.receiver.dispose();
     expect(t.revokeObjectUrl).toHaveBeenCalledTimes(1);
     expect(t.statuses()).toEqual([]);
+  });
+
+  it('a Delete on the summary only frees the photo here', async () => {
+    const t = setup();
+    t.receiver.photoReady('p1');
+    await flush();
+    t.receiver.close();
+    t.receiver.deletePhoto('p1');
+    await flush();
+    expect(t.statuses()).toEqual([]);
+    expect(t.api.ack).not.toHaveBeenCalled();
   });
 
   it('keeps the saved count after close; a Save on the summary counts but acks nothing', async () => {
