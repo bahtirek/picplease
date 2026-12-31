@@ -314,7 +314,7 @@ interface TileView {
         <div class="pp-dialog__handle" aria-hidden="true"></div>
         @if (deleting()) {
           <div class="pp-dialog__icon pp-tone-danger" aria-hidden="true">
-            <pic-icon name="image" [size]="30" />
+            <pic-icon name="trash" [size]="30" />
           </div>
           <h2 id="pp-delete-title" class="pp-dialog__title">
             {{ text.receiving.viewer.deleteTitle }}
