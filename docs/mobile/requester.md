@@ -34,6 +34,23 @@
 
 Failures in steps 2 to 5 leave the photo pending on the server so the next catch-up fetches it again. `syncPending()` runs on connect using `listPending`. Remove deletes the saved photo from the camera roll and the list; it stays available on each photo while the Receiving screen is showing (no timer).
 
+**Photo viewer (proposed, 2026-12-30; not built)**: the web traveler page's viewer (docs/web/plan.md "Save on one photo" and "Delete instead of Save") brought to the apps once the web design is settled. The apps save each photo as soon as it downloads (camera roll, or the in-app gallery when access is denied) and acknowledge it, so nothing is ever "not saved yet" and the R2 object is already gone. The flow differs from the web:
+
+| | Web (built) | iOS and Android (proposed) |
+|---|---|---|
+| Tap a photo | Opens it full screen | Opens it full screen |
+| Close, swipe between photos | Close button, tap beside the photo, swipe, arrow keys | Close button, swipe |
+| Save photo | Only on a photo not saved yet; the viewer closes once saved | None: every photo is already saved |
+| Delete | Drops the photo from the page and acknowledges it, which deletes it in R2 | Removes it from the camera roll or the in-app gallery (today's Remove); R2 is already deleted |
+| After Delete | Back to the grid | Back to the grid |
+| Long press Remove | None | Dropped, so Delete has one place (to decide) |
+
+Questions for the owner before building:
+1. Wording of the question: the web's "It will be removed for good and won't be saved." does not fit a saved photo. A draft: "Delete this photo?" with "It will be removed from your Photos." On iOS the system always shows its own delete confirmation for a library photo, so the app's question could be skipped there (not for the in-app gallery); Android deletes the app's own photos with no prompt, so the app's question stays.
+2. The long press Remove: drop it, or keep it as a second way.
+3. The in-app gallery (photo access denied, and Summary's "View in app"): the same viewer or not.
+4. Order: both apps in one change, or iOS first then Android.
+
 **Services**: `DownloadService` (`download`, `verify`, `cancelAll`), `PhotoSaver` (Photos framework / MediaStore: `permissionStatus`, `requestPermission`, `save`, `delete`, `openPhotosApp`), `PhotoLedger` (local record: `status`, `markSaved`, `markAcknowledged`, `unacknowledged`, `clear`), `LocalGalleryStore`, `PushRegistrar` (APNs or FCM: `requestPermission`, `currentToken`, `register`, `onTokenRefreshed`).
 
 Platform notes: Android 10 and later saves to the camera roll with no permission, and can delete its own photos without a prompt. iOS needs add-only access to save and full access to delete (with a system confirmation). The denied-permission gallery path is mostly an iOS case.
