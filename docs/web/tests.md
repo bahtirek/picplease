@@ -31,3 +31,37 @@ Vitest with happy-dom through `ng test` (files `*.test.ts` next to the code unde
 
 ## Real-device checklist
 docs/web/deploy.md: iPhone Safari and Android Chrome, both flows, with the other phone helping on the web page and in the app.
+
+## Desktop browsers, manual (proposed; plan.md "Desktop browsers")
+To run once the desktop gate is built. They assume both `/ask` and `/s/…` are blocked and the backend is unchanged. Use a fresh helper link (a new session) for each `/s/…` case. The same cases are in manual-tests.xlsx (tab "Desktop (after the gate)"), with columns to record results; its "End-to-end" tab has 70 manual cases for both flows on two phones.
+
+Desktops are blocked:
+- D1. Mac Safari, Chrome, Firefox: `/ask` shows the "use your phone" screen; DevTools → Network shows no traveler chunk.
+- D2. Windows Chrome, Edge: `/ask` as D1.
+- D3. Mac Chrome, a helper link `/s/…#…`: the "scan the code with your phone" screen; the `#…` part is gone from the address bar; no helper chunk loads.
+- D4. Any desktop, window as narrow as a phone, reload `/ask`: still blocked.
+- D5. Windows touchscreen laptop: `/ask` and a helper link are blocked.
+- D6. Any desktop, on a blocked screen: reload, back and forward stay blocked, with no error or blank page.
+- D7. Desktop Chrome with a traveler session in the tab (started in phone emulation, emulation then turned off): reload `/ask` is blocked, nothing crashes.
+- D8. Any desktop: `/` and `/xyz` are still 404.
+
+Phones and tablets work as today:
+- D9. iPhone Safari: `/ask`, ask, get one photo from a helper.
+- D10. iPhone Chrome: `/ask` works.
+- D11. iPhone Safari, app not installed: scan a helper code with the Camera app; the helper page uploads a photo.
+- D12. Android Chrome and Samsung Internet: `/ask` and a helper link work.
+- D13. iPad Safari (reports a Mac): `/ask` and a helper link work, not blocked.
+- D14. Android tablet Chrome: `/ask` works.
+- D15. iPhone Safari with "Request Desktop Website": `/ask` works.
+- D16. Android Chrome with "Desktop site": `/ask` works.
+- D17. iPhone and Android with the app installed: scanning a helper code opens the app.
+
+Known limits (note what happens):
+- D18. Desktop Chrome in DevTools phone emulation: `/ask` works (fine for development).
+- D19. Desktop with a user-agent switcher set to iPhone: `/ask` works (the check is not security).
+- D20. Desktop past the block as in D19, helper link, an old photo picked: rejected by the 60 s camera rule.
+
+If the `/ask` screen has a QR code:
+- D21. Scanning it with a phone opens `/ask` (or the app once it handles `/ask`).
+
+Every blocked screen: wording matches docs/mobile/ui-wording.md, never says "link", reads well in light and dark.
